@@ -344,6 +344,23 @@ ul { list-style: none; margin: 0; padding: 0; }
 .lab-opts { display: flex; flex-direction: column; gap: 10px; }
 .selectl { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
 .selectl select { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 0 12px; font-size: 16px; font-weight: 500; }
+/* v1.4 pet safety */
+.petpick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.petpick-label { font-size: 13px; font-weight: 700; margin-right: 2px; }
+.petpick .fchip { padding: 5px 11px; font-size: 13px; }
+.petsafe { display: flex; flex-direction: column; gap: 8px; }
+.petrows { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.petrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 12px; font-size: 14px; }
+.petrow + .petrow { border-top: 1px solid var(--line); }
+.petrow.mine { background: var(--bg); }
+.petname em { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--accent); margin-left: 4px; }
+.petcall { font-size: 13.5px; padding: 9px 12px; border-left: 3px solid var(--bad); background: var(--bg); }
+.petcall a { color: var(--ink); font-weight: 700; }
+.source { font-size: 12px; color: var(--muted); }
+.mini-tag.bad { background: var(--bad-bg); color: var(--bad); }
+.mini-tag.warn { background: var(--warn-bg); color: var(--warn); }
+.view > .filters, .view > .petpick { flex-shrink: 0; }
+.spot .fixline.f-pet { border-left-color: #cf3a78; }
 
 </style>
 </head>
@@ -404,6 +421,64 @@ const PLANTS = [
   { id: "begonia", name: "Polka Dot Begonia", latin: "Begonia maculata", light: [2, 3], water: 3, humidity: [2, 3], soil: "standard", size: "M", growth: "moderate", habit: "upright", leaf: "bold", color: "dark", petSafe: false, difficulty: 3, tip: "Water the soil, not the spotted leaves, to avoid mildew." },
 ];
 
+// Pet safety, checked Dec 2026.
+//   cat / dog: ASPCA toxic and non-toxic plant lists and ASPCA Poison Control articles.
+//     safe = listed non-toxic · likely = not listed, but closely related plants are listed non-toxic
+//     mild = listed toxic with mild stomach or skin signs · toxic = listed toxic · unknown = not listed, not confirmed
+//   bird: VCA Animal Hospitals' safe and toxic plant lists for birds.
+//     toxic = on the toxic list · safe = on the safe list and non-toxic to cats and dogs
+//     caution = not listed, or the sources disagree
+//   small (rabbits, guinea pigs and other small pets): rabbit welfare groups advise keeping every houseplant
+//     out of reach; insoluble calcium oxalate plants are marked toxic (ASPCA names them as harmful to rabbits).
+const CAOX = "Mouth pain and irritation, drooling, vomiting and trouble swallowing. Rarely, swelling of the tongue and throat.";
+const SAFE = { cat: "safe", dog: "safe", bird: "safe", small: "caution" };
+const PET = {
+  pothos: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX },
+  heartleaf: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX },
+  monstera: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX },
+  snake: { cat: "toxic", dog: "toxic", bird: "caution", small: "caution", toxin: "Saponins", signs: "Nausea, vomiting and diarrhea." },
+  zz: { cat: "toxic", dog: "toxic", bird: "caution", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX, note: "Not on the ASPCA plant list, but ASPCA Poison Control names it among calcium oxalate houseplants." },
+  spider: { ...SAFE, note: "Listed non-toxic by the ASPCA. Its experts note it can still cause mild vomiting or diarrhea if eaten." },
+  boston: { ...SAFE },
+  maidenhair: { cat: "likely", dog: "likely", bird: "safe", small: "caution", note: "Not on the ASPCA list by name; the common ferns it lists are non-toxic." },
+  birdsnest: { cat: "likely", dog: "likely", bird: "safe", small: "caution", note: "Not on the ASPCA list by name; a related Asplenium fern is listed non-toxic." },
+  orbifolia: { ...SAFE },
+  prayer: { ...SAFE },
+  peacelily: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX, note: "Not a true lily: it irritates the mouth but isn't linked to the kidney failure that true lilies cause in cats." },
+  aglaonema: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX },
+  castiron: { ...SAFE },
+  parlor: { ...SAFE },
+  fiddle: { cat: "mild", dog: "mild", bird: "caution", small: "caution", toxin: "Irritant sap", signs: "Vomiting and diarrhea. The sap can irritate skin.", note: "The ASPCA rates it mildly toxic." },
+  rubber: { cat: "mild", dog: "mild", bird: "caution", small: "caution", toxin: "Ficin and ficusin in the sap", signs: "Stomach and skin irritation.", note: "The ASPCA lists the Ficus genus as toxic; this species isn't named separately." },
+  jade: { cat: "toxic", dog: "toxic", bird: "caution", small: "caution", toxin: "Not identified", signs: "Vomiting and diarrhea. Less often lethargy, wobbliness, tremors or a fast heart rate. Cats seem more sensitive.", note: "VCA lists jade as safe for birds, but it's toxic to cats and dogs, so use caution." },
+  echeveria: { ...SAFE },
+  aloe: { cat: "toxic", dog: "toxic", bird: "toxic", small: "caution", toxin: "Saponins and anthraquinones", signs: "Vomiting, lethargy and diarrhea. The gel itself is considered edible." },
+  haworthia: { ...SAFE },
+  pearls: { cat: "toxic", dog: "toxic", bird: "caution", small: "caution", toxin: "Not identified", signs: "Stomach upset, mainly vomiting, and lethargy.", note: "Not on the ASPCA plant list, but ASPCA Poison Control warns about it." },
+  burro: { ...SAFE },
+  xmascactus: { ...SAFE },
+  hoya: { ...SAFE },
+  peperomia: { ...SAFE },
+  watermelon: { ...SAFE },
+  turtles: { ...SAFE },
+  fittonia: { ...SAFE },
+  polkadot: { ...SAFE },
+  babytears: { ...SAFE },
+  airplant: { cat: "unknown", dog: "unknown", bird: "caution", small: "caution", note: "Not on the ASPCA list, so its safety isn't confirmed. Keep it out of reach to be safe." },
+  orchid: { cat: "safe", dog: "safe", bird: "caution", small: "caution" },
+  anthurium: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: CAOX },
+  alocasia: { cat: "toxic", dog: "toxic", bird: "toxic", small: "toxic", toxin: "Insoluble calcium oxalates", signs: "Mouth pain and swelling, drooling, vomiting and trouble swallowing." },
+  pilea: { cat: "likely", dog: "likely", bird: "safe", small: "caution", note: "Not listed by name; the Pilea species the ASPCA lists are non-toxic." },
+  dracaena: { cat: "toxic", dog: "toxic", bird: "toxic", small: "caution", toxin: "Saponins", signs: "Vomiting (sometimes with blood), low energy, loss of appetite and drooling. Dilated pupils in cats." },
+  bop: { cat: "mild", dog: "mild", bird: "caution", small: "caution", toxin: "Stomach irritants", signs: "Mild nausea, vomiting and drowsiness, mostly from the fruit and seeds." },
+  tradescantia: { cat: "mild", dog: "mild", bird: "caution", small: "caution", signs: "Skin irritation (dermatitis). A related species can also cause mild stomach upset.", note: "The ASPCA lists the closely related inch plant, not this species by name. VCA lists Tradescantia as generally safe for birds." },
+  begonia: { cat: "toxic", dog: "toxic", bird: "caution", small: "caution", toxin: "Soluble calcium oxalates", signs: "Vomiting and drooling. The roots and tubers are the most toxic part.", note: "VCA lists begonias as safe for birds, but they're toxic to cats and dogs, so use caution." },
+};
+for (const p of PLANTS) {
+  p.pets = PET[p.id];
+  p.petSafe = p.pets.cat === "safe" && p.pets.dog === "safe";
+}
+
 
 // OnlyFerns compatibility engine v1 (indoor).
 // evaluate(plants, setup, opts) -> verdict, care score, look score, issues, shared conditions
@@ -444,6 +519,26 @@ const Engine = (function () {
     "moist|moist": "ok", "bark|bark": "ok",
   };
   const soilPair = (a, b) => SOIL_PAIR[[a, b].sort().join("|")] || "conflict";
+
+  // Pet safety per species (data in plants.js).
+  const SPECIES = { cat: "Cats", dog: "Dogs", bird: "Birds", small: "Rabbits and small pets" };
+  const SPECIES_SHORT = { cat: "cats", dog: "dogs", bird: "birds", small: "small pets" };
+  const PET_LABEL = {
+    safe: "Safe", likely: "Likely safe", mild: "Mild upset", toxic: "Toxic", unknown: "Not confirmed", caution: "Use caution",
+  };
+  const petTypesOf = (opts) => (opts && opts.petTypes) || (opts && opts.pets ? ["cat", "dog"] : []);
+  // Which of the chosen species this plant can harm. Cats and dogs: mild or toxic. Birds and small pets: toxic.
+  function petRisks(p, types) {
+    return types.filter((t) => {
+      const s = p.pets && p.pets[t];
+      return t === "cat" || t === "dog" ? s === "toxic" || s === "mild" : s === "toxic";
+    });
+  }
+  // Safe for every chosen species (cats and dogs if none chosen). Rabbits and small pets are never "safe".
+  function petSafeFor(p, types) {
+    const ts = types && types.length ? types : ["cat", "dog"];
+    return ts.every((t) => p.pets && p.pets[t] === "safe");
+  }
 
   const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a));
   const minBy = (arr, f) => arr.reduce((a, b) => (f(b) < f(a) ? b : a));
@@ -587,8 +682,13 @@ const Engine = (function () {
     }
 
     // Pets: shown as an alert, kept out of the care score (it's about the household, not the plants).
-    const toxic = opts.pets ? plants.filter((p) => !p.petSafe) : [];
-    if (toxic.length) add("pet", `Toxic to cats and dogs: ${listNames(toxic)}. Keep ${toxic.length > 1 ? "them" : "it"} out of reach.`, "pets");
+    const types = petTypesOf(opts);
+    const risky = plants.map((p) => ({ p, sp: petRisks(p, types) })).filter((x) => x.sp.length);
+    if (risky.length) {
+      const items = risky.map((x) => `${x.p.name} (${x.sp.map((s) => SPECIES_SHORT[s]).join(", ")})`);
+      add("pet", `Harmful to your pets: ${items.join("; ")}. Keep ${risky.length > 1 ? "them" : "it"} out of reach.`, "pets");
+    }
+    if (types.includes("small") && plants.length) add("pet", "Rabbit groups advise keeping every houseplant out of reach of rabbits and other small pets.", "pets-small");
 
     // Look: thriller, filler, spiller plus contrast in leaf size and color.
     let look = null;
@@ -681,6 +781,7 @@ const Engine = (function () {
   return {
     LIGHT, LIGHT_PHRASE, WATER, WATER_SHORT, HUMID, HUMID_PHRASE, SOIL, SIZE, DIFFICULTY,
     ROLE_OF, ROLE_LABEL, SETUPS, soilPair, lightRange, evaluate, suggest, fitSpot, bestSpot,
+    SPECIES, SPECIES_SHORT, PET_LABEL, petRisks, petSafeFor,
   };
 })();
 
@@ -1135,7 +1236,7 @@ const Sketch = (function () {
     v: 1,
     tab: "garden",
     example: true,
-    pets: false,
+    petTypes: [],
     spots: [
       { id: "s1", name: "South window", light: 4, humidity: 1 },
       { id: "s2", name: "East sill", light: 3, humidity: 1 },
@@ -1214,6 +1315,8 @@ const Sketch = (function () {
     if (s.lab.spotId === undefined) s.lab.spotId = null;
     if (s.lab.name === undefined) s.lab.name = "";
     if (s.lab.spotId && !s.spots.some((x) => x.id === s.lab.spotId)) s.lab.spotId = null;
+    if (!Array.isArray(s.petTypes)) s.petTypes = s.pets ? ["cat", "dog"] : [];
+    delete s.pets;
     return s;
   }
   function loadState(hot) {
@@ -1277,18 +1380,39 @@ const Sketch = (function () {
   const labSpot = () => (state.lab.spotId ? spotById(state.lab.spotId) || null : null);
   const owned = () => new Set(state.garden.map((g) => g.plantId));
   // Lab checks use the chosen placement; other screens judge plants on their own.
-  const opts = (spot) => ({ pets: state.pets, spot: spot || null, owned: owned() });
+  const opts = (spot) => ({ petTypes: state.petTypes, spot: spot || null, owned: owned() });
   const SETUP_SHORT = { spot: "Shelf", pot: "Planter", terrarium: "Terrarium" };
   const defaultComboName = () => {
     const ps = state.lab.plants.map((id) => byId[id]).filter(Boolean);
     if (!ps.length) return "";
     return `${SETUP_SHORT[state.lab.setup]} with ${ps[0].name}${ps.length > 1 ? ` +${ps.length - 1}` : ""}`;
   };
-  const petToggle = (id) => `<label class="toggle" for="${id}"><input type="checkbox" id="${id}" data-input="pets" ${state.pets ? "checked" : ""}><span class="track" aria-hidden="true"></span>I have a cat or dog</label>`;
+  const PET_CHIPS = [["cat", "Cat"], ["dog", "Dog"], ["bird", "Bird"], ["small", "Rabbit or small pet"]];
+  const petToggle = () => `<div class="petpick" role="group" aria-label="My pets"><span class="petpick-label">My pets</span>${PET_CHIPS.map(([k, label]) => `<button class="fchip ${state.petTypes.includes(k) ? "on" : ""}" aria-pressed="${state.petTypes.includes(k)}" data-act="pet-type" data-id="${k}">${label}</button>`).join("")}</div>`;
+  const PET_DOT = { safe: "great", likely: "great", mild: "okay", unknown: "okay", caution: "okay", toxic: "no" };
+  // Cats and dogs summary for directory cards.
+  function petTag(p) {
+    const c = p.pets.cat, d = p.pets.dog;
+    if (c === "toxic" || d === "toxic") return `<span class="mini-tag bad">Toxic to pets</span>`;
+    if (c === "mild" || d === "mild") return `<span class="mini-tag warn">Mild for pets</span>`;
+    if (c === "safe" && d === "safe") return `<span class="mini-tag safe">Pet-safe</span>`;
+    if (c === "likely" && d === "likely") return `<span class="mini-tag safe">Likely pet-safe</span>`;
+    return `<span class="mini-tag">Pet safety unconfirmed</span>`;
+  }
 
   // ---------- Views ----------
   const FIT_SHORT = { happy: "Happy", meh: "Needs a tweak", move: "Move me" };
   const chunk = (arr, n) => { const out = []; for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n)); return out; };
+
+  // Names each plant in a group that can harm the pets the user picked.
+  function petLine(plants) {
+    const t = state.petTypes;
+    if (!t.length) return "";
+    const risky = plants.map((p) => [p, E.petRisks(p, t)]).filter(([, r]) => r.length);
+    if (!risky.length) return "";
+    const list = risky.map(([p, r]) => `${esc(p.name)} (${r.map((k) => E.SPECIES_SHORT[k]).join(", ")})`).join("; ");
+    return `<div class="fixline f-pet"><p><b>Pets:</b> ${list} can make your pets sick. Keep ${risky.length > 1 ? "them" : "it"} out of reach.</p></div>`;
+  }
 
   function viewGarden() {
     const rows = state.garden.map((g) => ({ g, p: byId[g.plantId], spot: spotById(g.spotId) }));
@@ -1307,9 +1431,9 @@ const Sketch = (function () {
       <div class="stat ${meh ? "s-okay" : ""}"><b>${meh}</b><span>need a tweak</span></div>
     </div>
     <div class="row-between">
-      ${petToggle("pets")}
       <button class="btn primary" data-act="open-add-garden">${PLUS}Add plant</button>
-    </div>`;
+    </div>
+    ${petToggle()}`;
     if (!rows.length) h += `<p class="empty">Your shelves are empty. Tap <b>Add plant</b> to bring your first one home, then pick the spot where it lives.</p>`;
     for (const s of state.spots) {
       const here = rows.filter((r) => r.g.spotId === s.id);
@@ -1343,6 +1467,7 @@ const Sketch = (function () {
           h += `<div class="fixline f-${f.status}"><p><b>${esc(displayName(r.g))}:</b> ${esc(f.notes.join(" "))}</p>${move}</div>`;
         }
         const ids = [...new Set(here.map((r) => r.p.id))];
+        h += petLine(ids.map((id) => byId[id]));
         if (ids.length > 1) {
           const ge = E.evaluate(ids.map((id) => byId[id]), "spot", opts(s));
           h += `<div class="spot-foot"><span>Together here: ${pill(ge.verdict)}</span><button class="btn small ghost" data-act="test-spot" data-id="${s.id}">Open in Combo Lab</button></div>`;
@@ -1446,7 +1571,7 @@ const Sketch = (function () {
     h += `<div class="chips">`;
     for (const p of plants) h += `<span class="chip">${glyph(p, "glyph mini")}<span>${esc(p.name)}</span><button class="chip-x" data-act="lab-remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${X}</button></span>`;
     h += `<button class="chip add" data-act="open-add-lab">${PLUS}Add plant</button></div>`;
-    h += `<div class="lab-opts"><label class="selectl" for="lab-spot">Where will it go?<select id="lab-spot" data-input="labSpot"><option value="">Anywhere</option>${state.spots.map((s) => `<option value="${s.id}" ${spot && spot.id === s.id ? "selected" : ""}>${esc(s.name)} (${esc(E.LIGHT[s.light].toLowerCase())})</option>`).join("")}</select></label>${petToggle("pets-lab")}</div>`;
+    h += `<div class="lab-opts"><label class="selectl" for="lab-spot">Where will it go?<select id="lab-spot" data-input="labSpot"><option value="">Anywhere</option>${state.spots.map((s) => `<option value="${s.id}" ${spot && spot.id === s.id ? "selected" : ""}>${esc(s.name)} (${esc(E.LIGHT[s.light].toLowerCase())})</option>`).join("")}</select></label>${petToggle()}</div>`;
     h += `<div class="tag-wrap">${verdictTag(e, plants, spot)}</div>`;
     if (e.n) {
       const sugg = E.suggest(plants, state.lab.setup, o, CAT);
@@ -1481,7 +1606,7 @@ const Sketch = (function () {
   }
 
   const FILTERS = [
-    ["petsafe", "Pet-safe", (p) => p.petSafe],
+    ["petsafe", "Pet-safe", (p) => E.petSafeFor(p, state.petTypes)],
     ["low", "Low light", (p) => p.light[0] === 1],
     ["easy", "Easy", (p) => p.difficulty === 1],
     ["terrarium", "Terrarium", (p) => E.evaluate([p], "terrarium").verdict !== "no"],
@@ -1501,7 +1626,7 @@ const Sketch = (function () {
       h += `<li><button class="card" data-act="open-plant" data-id="${p.id}">${Sketch.draw(p, "card-sk")}
         <b>${esc(p.name)}</b><small class="latin">${esc(p.latin)}</small>
         <span class="card-icons">${sunRange(p.light[0], p.light[1])}${drops(p.water)}</span>
-        <span class="card-tags">${p.petSafe ? `<span class="mini-tag safe">Pet-safe</span>` : ""}<span class="mini-tag">${E.DIFFICULTY[p.difficulty]}</span></span></button></li>`;
+        <span class="card-tags">${petTag(p)}<span class="mini-tag">${E.DIFFICULTY[p.difficulty]}</span></span></button></li>`;
     }
     h += `</ul>`;
     if (!list.length) h += `<p class="empty">No plants match. Try removing a filter.</p>`;
@@ -1509,6 +1634,21 @@ const Sketch = (function () {
   }
 
   // ---------- Sheets ----------
+  function petSection(p) {
+    const pt = p.pets;
+    const mine = state.petTypes;
+    const order = ["cat", "dog", "bird", "small"].sort((a, b) => (mine.includes(b) ? 1 : 0) - (mine.includes(a) ? 1 : 0));
+    const rows = order.map((k) => `<div class="petrow ${mine.includes(k) ? "mine" : ""}"><span class="petname">${E.SPECIES[k]}${mine.includes(k) ? ` <em>yours</em>` : ""}</span>${pill(PET_DOT[pt[k]], k === "small" && pt[k] === "caution" ? "Keep out of reach" : E.PET_LABEL[pt[k]])}</div>`).join("");
+    const harmful = ["toxic", "mild"].includes(pt.cat) || ["toxic", "mild"].includes(pt.dog) || pt.bird === "toxic" || pt.small === "toxic";
+    let h = `<section class="petsafe" aria-labelledby="pets-h"><h3 class="sheet-sub" id="pets-h">Pet safety</h3><div class="petrows">${rows}</div>`;
+    if (pt.toxin || pt.signs) {
+      h += `<dl class="care sheet-care">${pt.toxin ? `<div><dt>Contains</dt><dd>${esc(pt.toxin)}</dd></div>` : ""}${pt.signs ? `<div><dt>Signs</dt><dd>${esc(pt.signs)}</dd></div>` : ""}</dl>`;
+    }
+    if (pt.note) h += `<p class="hint">${esc(pt.note)}</p>`;
+    if (harmful) h += `<p class="petcall">If a pet eats it, call your vet or the ASPCA Animal Poison Control Center at <a href="tel:+18884264435">(888) 426-4435</a>. A consultation fee may apply.</p>`;
+    h += `<p class="source">Cats and dogs: ASPCA plant lists. Birds: VCA Animal Hospitals. Small pets: rabbit welfare groups.</p></section>`;
+    return h;
+  }
   function sheetPlant(s) {
     const p = byId[s.id];
     const g = s.uid ? state.garden.find((x) => x.uid === s.uid) : null;
@@ -1523,9 +1663,9 @@ const Sketch = (function () {
         <div><dt>Soil</dt><dd>${esc(E.SOIL[p.soil])}</dd></div>
         <div><dt>Size</dt><dd>${esc(E.SIZE[p.size])}, ${p.growth} growth</dd></div>
         <div><dt>Role</dt><dd>${E.ROLE_LABEL[role]} (${p.habit})</dd></div>
-        <div><dt>Pets</dt><dd>${p.petSafe ? "Safe for cats and dogs" : "Toxic to cats and dogs"}</dd></div>
         <div><dt>Care level</dt><dd>${E.DIFFICULTY[p.difficulty]}</dd></div>
       </dl>`;
+    h += petSection(p);
     if (g) {
       h += `<h3 class="sheet-sub">Where it lives</h3><div class="spotpick">`;
       for (const sp of state.spots) {
@@ -1778,6 +1918,11 @@ const Sketch = (function () {
     },
     "close-sheet": () => closeSheet(),
     "toggle-why": () => { state.lab.why = !state.lab.why; commit(); },
+    "pet-type": (d) => {
+      state.petTypes = state.petTypes.includes(d.id) ? state.petTypes.filter((t) => t !== d.id) : [...state.petTypes, d.id];
+      if (sheet) sheet.keepScroll = true;
+      commit();
+    },
     install: () => {
       if (!installEvt) return;
       const evt = installEvt;
@@ -1809,8 +1954,7 @@ const Sketch = (function () {
     const el = e.target;
     const k = el.dataset && el.dataset.input;
     if (!k) return;
-    if (k === "pets") { state.pets = el.checked; commit(); }
-    else if (k === "plantsQ") { state.plantsQ = el.value; commit(); }
+    if (k === "plantsQ") { state.plantsQ = el.value; commit(); }
     else if (k === "pickQ") { sheet.q = el.value; render(); }
     else if (k === "newNick") { sheet.nick = el.value; }
     else if (k === "comboName") { state.lab.name = el.value; save(); }

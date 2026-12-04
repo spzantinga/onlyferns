@@ -1,6 +1,6 @@
 // OnlyFerns service worker: serves the app from cache so it opens instantly and works offline.
 // Bump VERSION on every release; open copies of the app then show an "Update" button.
-const VERSION = "onlyferns-1.3.0";
+const VERSION = "onlyferns-1.4.0";
 const FONTS = "onlyferns-fonts";
 const SHELL = [
   "./",
