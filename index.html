@@ -1,0 +1,1367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A live directory of your houseplants. See where each one is happy and test which plants grow well together.">
+<meta name="theme-color" content="#e7eee4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1712" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="OnlyFerns">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>OnlyFerns</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  /* Layout: one phone-width column app with a bottom tab bar. The plant-stake verdict tag in Combo Lab is the one loud element. */
+  --bg: #e7eee4;
+  --bg-outer: #dce5d8;
+  --surface: #fbfcf9;
+  --ink: #15281c;
+  --muted: #56685b;
+  --line: #cdd8c9;
+  --accent: #cf3a78;
+  --pot: #c9d0c3;
+  --pot-rim: #b6bfb0;
+  --good: #1f7a45; --good-bg: #d9eedf;
+  --warn: #9c650f; --warn-bg: #f5e8cc;
+  --bad: #b8332f; --bad-bg: #f5dbd9;
+  --font-display: "Bricolage Grotesque", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1712; --bg-outer: #0a110d; --surface: #16211a; --ink: #e3ece4; --muted: #98aa9c; --line: #2b3b30;
+    --accent: #f2709f; --pot: #3b483f; --pot-rim: #4a584e;
+    --good: #63c486; --good-bg: #173322; --warn: #e3ab4a; --warn-bg: #36290f; --bad: #f2776d; --bad-bg: #3b1b19;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1712; --bg-outer: #0a110d; --surface: #16211a; --ink: #e3ece4; --muted: #98aa9c; --line: #2b3b30;
+  --accent: #f2709f; --pot: #3b483f; --pot-rim: #4a584e;
+  --good: #63c486; --good-bg: #173322; --warn: #e3ab4a; --warn-bg: #36290f; --bad: #f2776d; --bad-bg: #3b1b19;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg-outer); color: var(--ink); font: 15px/1.45 var(--font-body); -webkit-font-smoothing: antialiased; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+ul { list-style: none; margin: 0; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ico { flex: none; vertical-align: -3px; }
+.icos { display: inline-flex; gap: 1px; }
+
+#app { height: 100%; max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; background: var(--bg); position: relative; overflow: hidden; }
+@media (min-width: 560px) { #app { border-left: 1px solid var(--line); border-right: 1px solid var(--line); } }
+
+.top { padding: calc(14px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 2px; }
+.banner.install { border-style: solid; border-color: var(--line); background: var(--surface); }
+.wordmark { font: 800 13px/1 var(--font-display); font-stretch: 80%; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wordmark span { color: var(--accent); }
+.top h1 { font: 760 30px/1.05 var(--font-display); font-stretch: 85%; letter-spacing: -.01em; }
+
+.view { flex: 1; overflow-y: auto; padding: 4px 16px 28px; display: flex; flex-direction: column; gap: 18px; -webkit-overflow-scrolling: touch; }
+
+.tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: var(--surface); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
+.tab { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; border-radius: 10px; }
+.tab svg { width: 24px; height: 24px; }
+.tab.on { color: var(--ink); }
+.tab.on svg { color: var(--accent); }
+
+/* Buttons and controls */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.btn.ghost { background: transparent; }
+.btn.small { min-height: 32px; padding: 0 10px; font-size: 13px; border-radius: 10px; }
+.btn.wide { width: 100%; }
+.btn.danger { color: var(--bad); }
+.btn:disabled { opacity: .45; cursor: default; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.toggle { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.toggle .track { width: 40px; height: 24px; border-radius: 12px; background: var(--line); position: relative; transition: background .15s; flex: none; }
+.toggle .track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.toggle input:checked + .track { background: var(--accent); }
+.toggle input:checked + .track::after { transform: translateX(16px); }
+.toggle input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 650; white-space: nowrap; background: var(--bg); color: var(--muted); flex: none; }
+.pill.v-great { background: var(--good-bg); color: var(--good); }
+.pill.v-okay { background: var(--warn-bg); color: var(--warn); }
+.pill.v-no { background: var(--bad-bg); color: var(--bad); }
+
+.glyph { width: 44px; height: 44px; flex: none; }
+.glyph.mini { width: 26px; height: 26px; }
+.glyph.big { width: 84px; height: 84px; }
+
+/* Garden */
+.summary { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.stat { padding: 10px 10px 9px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.stat + .stat { border-left: 1px solid var(--line); }
+.stat b { font: 760 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.stat span { font-size: 12px; color: var(--muted); line-height: 1.2; }
+.stat.s-no b { color: var(--bad); }
+.stat.s-okay b { color: var(--warn); }
+
+.spot { display: flex; flex-direction: column; gap: 8px; }
+.spot-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; padding-bottom: 6px; border-bottom: 1.5px solid var(--ink); }
+.spot-head h2 { font: 720 19px/1.15 var(--font-display); font-stretch: 90%; }
+.cond { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 2px; }
+.dot-sep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; margin: 0 4px; }
+.empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+.plist { display: flex; flex-direction: column; }
+.prow { border-bottom: 1px solid var(--line); padding-left: 10px; position: relative; }
+.prow::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 2px; background: transparent; }
+.prow.fit-meh::before { background: var(--warn); }
+.prow.fit-move::before { background: var(--bad); }
+.prow-main { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 8px 0; border: 0; background: none; text-align: left; }
+.pname { display: flex; flex-direction: column; min-width: 0; }
+.pname b { font-weight: 650; font-size: 15px; line-height: 1.25; }
+.pname small { font-size: 12.5px; color: var(--muted); line-height: 1.3; }
+.prow-main .pname small, .card small { font-style: italic; }
+.fixline { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 0 0 10px 56px; font-size: 13px; color: var(--muted); }
+.fixline p { flex: 1 1 180px; }
+
+/* Combo Lab */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); padding: 3px; gap: 3px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); }
+.seg.small { grid-template-columns: repeat(2, 1fr); margin-bottom: 10px; }
+.seg button { border: 0; background: transparent; border-radius: 10px; min-height: 38px; padding: 4px 6px; font-weight: 650; font-size: 13.5px; color: var(--muted); line-height: 1.15; }
+.seg button.on { background: var(--ink); color: var(--bg); }
+.blurb { color: var(--muted); font-size: 13.5px; margin-top: -10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 13.5px; font-weight: 600; }
+.chip > span { padding-right: 2px; }
+.chip-x { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--bg); display: grid; place-items: center; color: var(--muted); }
+.chip.add { padding: 0 12px; min-height: 34px; border-style: dashed; border-color: var(--accent); color: var(--accent); background: transparent; }
+
+.tag-wrap { filter: drop-shadow(0 6px 14px rgba(21, 40, 28, .16)); padding-bottom: 30px; }
+.tag {
+  --t-ink: #15281c; --t-muted: #56685b; --t-line: #dbe2d7;
+  --band: #56685b;
+  position: relative; background: #fffffb; color: var(--t-ink); border-radius: 20px 20px 0 0;
+  padding: 44px 20px 14px; display: flex; flex-direction: column; gap: 12px;
+  border-top: 12px solid var(--band);
+}
+.tag::after { content: ""; position: absolute; left: 0; right: 0; bottom: -30px; height: 31px; background: #fffffb; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tag.v-great { --band: #1f7a45; } .tag.v-okay { --band: #a8690f; } .tag.v-no { --band: #b8332f; }
+.hole { position: absolute; top: 12px; left: 50%; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 3px rgba(0,0,0,.25); }
+.tag-kicker { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--t-muted); }
+.tag-verdict { font: 820 42px/.92 var(--font-display); font-stretch: 75%; letter-spacing: -.015em; color: var(--band); margin-top: -4px; }
+.tag-note { font-size: 14px; color: var(--t-muted); }
+.meters { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.meter { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 5px; }
+.meter span { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--t-muted); }
+.meter b { font: 780 24px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.meter i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--t-line); position: relative; overflow: hidden; }
+.meter i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--v); background: var(--band); border-radius: 3px; }
+.meter.look i::after { background: #cf3a78; }
+.tag-sub { font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--t-muted); border-top: 1.5px dashed var(--t-line); padding-top: 12px; }
+.care { margin: 0; display: flex; flex-direction: column; gap: 7px; }
+.care > div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; }
+.care dt { font-size: 12px; font-weight: 700; color: var(--t-muted, var(--muted)); text-transform: uppercase; letter-spacing: .05em; }
+.care dd { margin: 0; font-size: 14px; }
+.care dd > .ico, .care dd > .icos { margin-right: 7px; vertical-align: -2px; }
+.sheet-care > div { grid-template-columns: 84px 1fr; }
+.issues { display: flex; flex-direction: column; gap: 8px; }
+.issues li { font-size: 14px; padding: 8px 10px 8px 12px; border-left: 4px solid var(--t-line); background: #f4f6f1; border-radius: 0 10px 10px 0; }
+.issues .lv { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 1px; }
+.issues .lv-conflict { border-left-color: #b8332f; } .issues .lv-conflict .lv { color: #b8332f; }
+.issues .lv-warn { border-left-color: #c88a1c; } .issues .lv-warn .lv { color: #9c650f; }
+.issues .lv-info .lv { color: var(--t-muted); }
+.issues .lv-pet { border-left-color: #cf3a78; } .issues .lv-pet .lv { color: #b02a63; }
+
+/* v1.1 additions */
+.banner { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1.5px dashed var(--accent); font-size: 14px; }
+.banner-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.spot-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.spot-foot > span { display: inline-flex; align-items: center; gap: 6px; }
+.place { display: flex; flex-direction: column; gap: 6px; margin-top: -6px; }
+.place-label { font-size: 13px; font-weight: 700; }
+.place .filters { margin-top: 0; flex-wrap: wrap; overflow: visible; }
+.tag-place { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; font-weight: 600; margin-top: -4px; }
+.place .fchip { display: inline-flex; align-items: center; gap: 5px; }
+.save-form { display: flex; flex-direction: column; gap: 10px; }
+.toast { position: absolute; left: 16px; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 10px 10px 14px; border-radius: 14px; background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.2); }
+.toast .btn { background: transparent; color: var(--bg); border-color: var(--muted); }
+.good { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.good li { display: flex; gap: 7px; align-items: flex-start; }
+.good .ico { color: #1f7a45; margin-top: 3px; }
+
+.block { display: flex; flex-direction: column; gap: 10px; }
+.block h3, .sheet-sub { font: 720 18px/1.2 var(--font-display); font-stretch: 90%; }
+.hint { font-size: 13px; color: var(--muted); }
+.roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.role { border: 1.5px dashed var(--line); border-radius: 12px; padding: 9px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.role.filled { border-style: solid; background: var(--surface); }
+.role-name { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.role b { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.role em { font-size: 13px; color: var(--muted); }
+.slist { display: flex; flex-direction: column; }
+.srow { display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.srow .glyph { width: 40px; height: 40px; }
+.srow.saved { grid-template-columns: auto 1fr auto; }
+.srow.saved .btns { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; }
+.stack { display: inline-flex; }
+.stack .glyph + .glyph { margin-left: -8px; }
+.lab-actions { justify-content: flex-start; }
+
+/* Plants */
+.search input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); padding: 0 14px; font-size: 16px; }
+.search input::placeholder { color: var(--muted); }
+.filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin-top: -8px; scrollbar-width: none; }
+.fchip { flex: none; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 13px; font-size: 13.5px; font-weight: 600; }
+.fchip.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.count { font-size: 13px; color: var(--muted); margin-top: -8px; font-variant-numeric: tabular-nums; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.card { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); text-align: left; }
+.card .glyph { width: 64px; height: 64px; margin-bottom: 2px; }
+.card b { font-size: 15px; font-weight: 650; line-height: 1.2; }
+.card small { font-size: 12px; color: var(--muted); line-height: 1.25; }
+.card-icons { display: flex; align-items: center; gap: 8px; margin-top: 6px; color: var(--ink); }
+.card-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.mini-tag { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: var(--bg); color: var(--muted); }
+.mini-tag.safe { background: var(--good-bg); color: var(--good); }
+
+/* Sheets */
+.scrim { position: absolute; inset: 0; background: rgba(8, 18, 12, .45); z-index: 5; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; z-index: 6; background: var(--surface); border-radius: 22px 22px 0 0; display: flex; flex-direction: column; box-shadow: 0 -8px 30px rgba(0,0,0,.18); }
+.sheet.enter { animation: rise .22s ease-out; }
+.scrim.enter { animation: fade .22s ease-out; }
+@keyframes rise { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet.enter, .scrim.enter { animation: none; } .toggle .track, .toggle .track::after { transition: none; } }
+.sheet-grip { display: flex; justify-content: flex-end; padding: 8px 10px 0; position: relative; }
+.sheet-grip::before { content: ""; position: absolute; left: 50%; top: 8px; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--line); }
+.sheet-body { overflow-y: auto; padding: 0 18px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sheet-head { display: flex; gap: 14px; align-items: center; }
+.sheet-head h2, .sheet-title { font: 760 24px/1.1 var(--font-display); font-stretch: 85%; }
+.latin { font-size: 13.5px; color: var(--muted); font-style: italic; }
+.tipline { font-size: 14.5px; background: var(--bg); border-radius: 12px; padding: 10px 12px; }
+.sheet-care { padding: 2px 0; }
+.sheet-care dt { color: var(--muted); }
+.spotpick { display: flex; flex-direction: column; gap: 8px; }
+.spotopt { display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.spotopt > span:first-child { display: flex; flex-direction: column; }
+.spotopt small { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+.spotopt.on { border: 2px solid var(--accent); padding: 9px 11px; }
+.field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+.field input { min-height: 44px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); padding: 0 12px; font-size: 16px; font-weight: 500; }
+.opts { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.opts legend { font-size: 13px; font-weight: 700; margin-bottom: 6px; padding: 0; }
+.opt { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: center; text-align: left; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.opt span { display: flex; flex-direction: column; }
+.opt b { font-size: 14px; font-weight: 650; }
+.opt small { font-size: 12.5px; color: var(--muted); }
+.opt.on { border: 2px solid var(--ink); padding: 8px 11px; }
+.sheet-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.pickrow { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; grid-template-columns: 40px 1fr auto; }
+.pickrow:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 380px) {
+  .summary { grid-template-columns: repeat(2, 1fr); }
+  .stat:nth-child(3) { border-left: 0; }
+  .stat:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .tag-verdict { font-size: 36px; }
+}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+window.__ONLYFERNS_PWA__ = true;
+// OnlyFerns starter catalog: 40 common indoor plants.
+// Scales
+//   light:    [min, max]  1 Low · 2 Medium · 3 Bright indirect · 4 Some direct sun
+//   water:    1 Dry out fully · 2 Top half dry · 3 Top inch dry · 4 Keep lightly moist
+//   humidity: [min, max]  1 Normal room air (30–40%) · 2 Moderate (40–60%) · 3 High (60%+)
+//   soil:     gritty | standard | chunky | moist | bark | none
+//   size:     S (<30 cm) · M (30–90 cm) · L (>90 cm)   growth: slow | moderate | fast
+//   habit:    upright | climbing | clumping | rosette | trailing
+//   leaf:     fine | medium | bold      color: green | variegated | dark | silver | pink | bluegray | purple
+//   petSafe:  ASPCA cats/dogs listing   difficulty: 1 Easy · 2 Some care · 3 Fussy
+const PLANTS = [
+  { id: "pothos", name: "Golden Pothos", latin: "Epipremnum aureum", light: [1, 3], water: 2, humidity: [1, 3], soil: "standard", size: "M", growth: "fast", habit: "trailing", leaf: "medium", color: "variegated", petSafe: false, difficulty: 1, tip: "Leaves droop when it's thirsty and perk up within hours of watering." },
+  { id: "heartleaf", name: "Heartleaf Philodendron", latin: "Philodendron hederaceum", light: [1, 3], water: 2, humidity: [1, 3], soil: "standard", size: "M", growth: "fast", habit: "trailing", leaf: "medium", color: "green", petSafe: false, difficulty: 1, tip: "Pinch the vine tips to keep it bushy instead of leggy." },
+  { id: "monstera", name: "Monstera", latin: "Monstera deliciosa", light: [2, 3], water: 2, humidity: [1, 3], soil: "chunky", size: "L", growth: "fast", habit: "climbing", leaf: "bold", color: "green", petSafe: false, difficulty: 1, tip: "Give it a moss pole. Leaves get bigger and more split as it climbs." },
+  { id: "snake", name: "Snake Plant", latin: "Dracaena trifasciata", light: [1, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "M", growth: "slow", habit: "upright", leaf: "bold", color: "variegated", petSafe: false, difficulty: 1, tip: "Overwatering is the only reliable way to kill it. Water monthly in winter." },
+  { id: "zz", name: "ZZ Plant", latin: "Zamioculcas zamiifolia", light: [1, 3], water: 1, humidity: [1, 2], soil: "gritty", size: "M", growth: "slow", habit: "upright", leaf: "medium", color: "dark", petSafe: false, difficulty: 1, tip: "Stores water in its rhizomes. Every 2–3 weeks is plenty." },
+  { id: "spider", name: "Spider Plant", latin: "Chlorophytum comosum", light: [2, 3], water: 3, humidity: [1, 3], soil: "standard", size: "M", growth: "fast", habit: "clumping", leaf: "fine", color: "variegated", petSafe: true, difficulty: 1, tip: "Brown tips usually mean mineral buildup. Try filtered water." },
+  { id: "boston", name: "Boston Fern", latin: "Nephrolepis exaltata", light: [2, 3], water: 4, humidity: [2, 3], soil: "moist", size: "M", growth: "moderate", habit: "clumping", leaf: "fine", color: "green", petSafe: true, difficulty: 2, tip: "Never let it dry out completely. Crispy fronds don't come back." },
+  { id: "maidenhair", name: "Maidenhair Fern", latin: "Adiantum raddianum", light: [2, 3], water: 4, humidity: [3, 3], soil: "moist", size: "S", growth: "moderate", habit: "clumping", leaf: "fine", color: "green", petSafe: true, difficulty: 3, tip: "Dries out fast. One missed watering can crisp the whole plant." },
+  { id: "birdsnest", name: "Bird's Nest Fern", latin: "Asplenium nidus", light: [1, 3], water: 3, humidity: [2, 3], soil: "chunky", size: "M", growth: "slow", habit: "rosette", leaf: "bold", color: "green", petSafe: true, difficulty: 2, tip: "Water around the rosette, not into the center, to avoid rot." },
+  { id: "orbifolia", name: "Calathea Orbifolia", latin: "Goeppertia orbifolia", light: [2, 3], water: 4, humidity: [2, 3], soil: "moist", size: "M", growth: "moderate", habit: "clumping", leaf: "bold", color: "silver", petSafe: true, difficulty: 3, tip: "Sensitive to tap-water minerals. Leaf edges brown in dry air." },
+  { id: "prayer", name: "Prayer Plant", latin: "Maranta leuconeura", light: [2, 3], water: 4, humidity: [2, 3], soil: "moist", size: "S", growth: "moderate", habit: "trailing", leaf: "medium", color: "pink", petSafe: true, difficulty: 2, tip: "Folds its leaves up at night, like hands in prayer." },
+  { id: "peacelily", name: "Peace Lily", latin: "Spathiphyllum wallisii", light: [1, 3], water: 3, humidity: [1, 3], soil: "standard", size: "M", growth: "moderate", habit: "clumping", leaf: "bold", color: "green", petSafe: false, difficulty: 1, flowers: true, tip: "Droops dramatically when dry and recovers fast. Blooms more in brighter light." },
+  { id: "aglaonema", name: "Chinese Evergreen", latin: "Aglaonema commutatum", light: [1, 3], water: 2, humidity: [1, 3], soil: "standard", size: "M", growth: "slow", habit: "clumping", leaf: "bold", color: "variegated", petSafe: false, difficulty: 1, tip: "Pink and red varieties need more light than the green ones." },
+  { id: "castiron", name: "Cast Iron Plant", latin: "Aspidistra elatior", light: [1, 2], water: 2, humidity: [1, 3], soil: "standard", size: "M", growth: "slow", habit: "upright", leaf: "bold", color: "dark", petSafe: true, difficulty: 1, tip: "Handles dim corners, drafts and neglect." },
+  { id: "parlor", name: "Parlor Palm", latin: "Chamaedorea elegans", light: [1, 3], water: 3, humidity: [1, 3], soil: "standard", size: "M", growth: "slow", habit: "upright", leaf: "fine", color: "green", petSafe: true, difficulty: 1, tip: "Slow and steady. Young ones fit in a terrarium for a while." },
+  { id: "fiddle", name: "Fiddle Leaf Fig", latin: "Ficus lyrata", light: [3, 4], water: 3, humidity: [1, 3], soil: "standard", size: "L", growth: "moderate", habit: "upright", leaf: "bold", color: "green", petSafe: false, difficulty: 3, tip: "Hates being moved. Pick a bright spot and leave it there." },
+  { id: "rubber", name: "Rubber Plant", latin: "Ficus elastica", light: [2, 4], water: 2, humidity: [1, 3], soil: "standard", size: "L", growth: "moderate", habit: "upright", leaf: "bold", color: "dark", petSafe: false, difficulty: 2, tip: "Wipe the big leaves monthly so they can catch the light." },
+  { id: "jade", name: "Jade Plant", latin: "Crassula ovata", light: [3, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "M", growth: "slow", habit: "upright", leaf: "medium", color: "green", petSafe: false, difficulty: 1, tip: "Needs real sun to stay compact. Leggy growth means it wants more light." },
+  { id: "echeveria", name: "Echeveria", latin: "Echeveria elegans", light: [3, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "S", growth: "slow", habit: "rosette", leaf: "medium", color: "bluegray", petSafe: true, difficulty: 2, tip: "Stretches toward the window if it isn't getting some direct sun." },
+  { id: "aloe", name: "Aloe Vera", latin: "Aloe vera", light: [3, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "M", growth: "slow", habit: "rosette", leaf: "bold", color: "bluegray", petSafe: false, difficulty: 1, tip: "Pups appear at the base. Repot them to share." },
+  { id: "haworthia", name: "Zebra Haworthia", latin: "Haworthiopsis attenuata", light: [2, 3], water: 1, humidity: [1, 2], soil: "gritty", size: "S", growth: "slow", habit: "rosette", leaf: "medium", color: "dark", petSafe: true, difficulty: 1, tip: "One of the few succulents that copes without direct sun." },
+  { id: "pearls", name: "String of Pearls", latin: "Curio rowleyanus", light: [3, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "S", growth: "moderate", habit: "trailing", leaf: "fine", color: "green", petSafe: false, difficulty: 3, tip: "Shallow roots. Water when the pearls look slightly wrinkled." },
+  { id: "burro", name: "Burro's Tail", latin: "Sedum morganianum", light: [3, 4], water: 1, humidity: [1, 2], soil: "gritty", size: "S", growth: "slow", habit: "trailing", leaf: "fine", color: "bluegray", petSafe: true, difficulty: 2, tip: "Leaves drop at a touch. Hang it where nobody brushes past." },
+  { id: "xmascactus", name: "Christmas Cactus", latin: "Schlumbergera × buckleyi", light: [2, 3], water: 2, humidity: [2, 3], soil: "chunky", size: "M", growth: "slow", habit: "trailing", leaf: "medium", color: "green", petSafe: true, difficulty: 2, flowers: true, tip: "A forest cactus, not a desert one. It likes humidity and no harsh sun." },
+  { id: "hoya", name: "Hoya Carnosa", latin: "Hoya carnosa", light: [2, 4], water: 2, humidity: [1, 3], soil: "chunky", size: "M", growth: "slow", habit: "trailing", leaf: "medium", color: "green", petSafe: true, difficulty: 2, flowers: true, tip: "Don't cut off old flower spurs. It blooms from them again." },
+  { id: "peperomia", name: "Baby Rubber Plant", latin: "Peperomia obtusifolia", light: [2, 3], water: 2, humidity: [1, 3], soil: "standard", size: "S", growth: "slow", habit: "clumping", leaf: "medium", color: "green", petSafe: true, difficulty: 1, tip: "Thick leaves store water, so it forgives a missed watering." },
+  { id: "watermelon", name: "Watermelon Peperomia", latin: "Peperomia argyreia", light: [2, 3], water: 2, humidity: [2, 3], soil: "standard", size: "S", growth: "slow", habit: "clumping", leaf: "medium", color: "silver", petSafe: true, difficulty: 2, tip: "Water the soil, not the leaves, to prevent stem rot." },
+  { id: "turtles", name: "String of Turtles", latin: "Peperomia prostrata", light: [2, 3], water: 2, humidity: [2, 3], soil: "standard", size: "S", growth: "slow", habit: "trailing", leaf: "fine", color: "silver", petSafe: true, difficulty: 2, tip: "Tiny and slow. Great for small shelves and terrarium edges." },
+  { id: "fittonia", name: "Nerve Plant", latin: "Fittonia albivenis", light: [1, 3], water: 4, humidity: [3, 3], soil: "moist", size: "S", growth: "moderate", habit: "clumping", leaf: "medium", color: "pink", petSafe: true, difficulty: 2, tip: "Faints when dry and revives after a drink. A classic terrarium plant." },
+  { id: "polkadot", name: "Polka Dot Plant", latin: "Hypoestes phyllostachya", light: [2, 3], water: 4, humidity: [2, 3], soil: "moist", size: "S", growth: "fast", habit: "clumping", leaf: "medium", color: "pink", petSafe: true, difficulty: 2, tip: "Pinch off flower spikes to keep the leaves bright." },
+  { id: "babytears", name: "Baby's Tears", latin: "Soleirolia soleirolii", light: [2, 3], water: 4, humidity: [3, 3], soil: "moist", size: "S", growth: "fast", habit: "trailing", leaf: "fine", color: "green", petSafe: true, difficulty: 2, tip: "Spreads into a moss-like carpet. The go-to terrarium groundcover." },
+  { id: "airplant", name: "Air Plant", latin: "Tillandsia ionantha", light: [2, 3], water: 2, humidity: [1, 3], soil: "none", size: "S", growth: "slow", habit: "rosette", leaf: "fine", color: "silver", petSafe: true, difficulty: 1, tip: "Soak for 20 minutes weekly, then dry upside down. Never plant it in soil." },
+  { id: "orchid", name: "Moth Orchid", latin: "Phalaenopsis hybrids", light: [2, 3], water: 2, humidity: [2, 3], soil: "bark", size: "M", growth: "slow", habit: "rosette", leaf: "bold", color: "green", petSafe: true, difficulty: 2, flowers: true, tip: "Water when the roots turn silvery. Green roots mean wait." },
+  { id: "anthurium", name: "Anthurium", latin: "Anthurium andraeanum", light: [2, 3], water: 3, humidity: [2, 3], soil: "chunky", size: "M", growth: "slow", habit: "clumping", leaf: "bold", color: "green", petSafe: false, difficulty: 2, flowers: true, tip: "The red 'flower' is a waxy leaf that lasts for weeks." },
+  { id: "alocasia", name: "Alocasia Polly", latin: "Alocasia × amazonica", light: [2, 3], water: 3, humidity: [2, 3], soil: "chunky", size: "M", growth: "moderate", habit: "upright", leaf: "bold", color: "dark", petSafe: false, difficulty: 3, tip: "Often drops an old leaf when it pushes a new one. That's normal." },
+  { id: "pilea", name: "Chinese Money Plant", latin: "Pilea peperomioides", light: [2, 3], water: 2, humidity: [1, 3], soil: "standard", size: "S", growth: "moderate", habit: "upright", leaf: "medium", color: "green", petSafe: true, difficulty: 1, tip: "Rotate it weekly. It leans hard toward the window." },
+  { id: "dracaena", name: "Dragon Tree", latin: "Dracaena marginata", light: [2, 3], water: 2, humidity: [1, 3], soil: "standard", size: "L", growth: "slow", habit: "upright", leaf: "fine", color: "pink", petSafe: false, difficulty: 1, tip: "Brown tips mean fluoride sensitivity. Switch to filtered water." },
+  { id: "bop", name: "Bird of Paradise", latin: "Strelitzia reginae", light: [3, 4], water: 3, humidity: [1, 3], soil: "standard", size: "L", growth: "moderate", habit: "upright", leaf: "bold", color: "green", petSafe: false, difficulty: 2, tip: "Leaves split naturally as they age. That isn't damage." },
+  { id: "tradescantia", name: "Wandering Dude", latin: "Tradescantia zebrina", light: [2, 4], water: 3, humidity: [1, 3], soil: "standard", size: "S", growth: "fast", habit: "trailing", leaf: "medium", color: "purple", petSafe: false, difficulty: 1, tip: "Grows so fast you can root cuttings and refill the pot in weeks." },
+  { id: "begonia", name: "Polka Dot Begonia", latin: "Begonia maculata", light: [2, 3], water: 3, humidity: [2, 3], soil: "standard", size: "M", growth: "moderate", habit: "upright", leaf: "bold", color: "dark", petSafe: false, difficulty: 3, tip: "Water the soil, not the spotted leaves, to avoid mildew." },
+];
+
+
+// OnlyFerns compatibility engine v1 (indoor).
+// evaluate(plants, setup, opts) -> verdict, care score, look score, issues, shared conditions
+// suggest(plants, setup, opts, catalog) -> plants that would complete the combo
+// fitSpot(plant, spot) -> how happy a plant is in one of the user's spots
+const Engine = (function () {
+  const LIGHT = ["", "Low light", "Medium light", "Bright indirect", "Some direct sun"];
+  const LIGHT_PHRASE = ["", "low light", "medium light", "bright indirect light", "some direct sun"];
+  const WATER = ["", "Let the soil dry out fully", "Water when the top half is dry", "Water when the top inch is dry", "Keep the soil lightly moist"];
+  const WATER_SHORT = ["", "Dry out fully", "Top half dry", "Top inch dry", "Lightly moist"];
+  const HUMID = ["", "Normal room air", "40–60% humidity", "60%+ humidity"];
+  const HUMID_PHRASE = ["", "normal room air", "moderate humidity (40–60%)", "high humidity (60%+)"];
+  const SOIL = {
+    gritty: "Cactus and succulent mix",
+    standard: "All-purpose mix with perlite",
+    chunky: "Chunky aroid mix",
+    moist: "Moisture-holding mix",
+    bark: "Orchid bark",
+    none: "No soil",
+  };
+  const SIZE = { S: "Small, under 30 cm", M: "Medium, 30–90 cm", L: "Large, over 90 cm" };
+  const DIFFICULTY = ["", "Easy", "Some care", "Fussy"];
+  const ROLE_OF = { upright: "thriller", climbing: "thriller", clumping: "filler", rosette: "filler", trailing: "spiller" };
+  const ROLE_LABEL = { thriller: "Thriller", filler: "Filler", spiller: "Spiller" };
+  const ROLE_HINT = { thriller: "height", filler: "fullness", spiller: "trailing edge" };
+  const SETUPS = {
+    spot: { name: "Same spot", blurb: "Separate pots grouped on one shelf or sill." },
+    pot: { name: "Shared planter", blurb: "Planted together in one container." },
+    terrarium: { name: "Closed terrarium", blurb: "Sealed glass: humid, steady and small." },
+  };
+  const COLOR_WORD = { green: "green", variegated: "variegated", dark: "dark", silver: "silvery", pink: "pink", bluegray: "blue-gray", purple: "purple" };
+
+  // Pairwise soil compatibility for plants sharing one container. Missing pairs are conflicts.
+  const SOIL_PAIR = {
+    "gritty|gritty": "ok", "gritty|standard": "warn",
+    "standard|standard": "ok", "chunky|standard": "ok", "moist|standard": "ok",
+    "chunky|chunky": "ok", "chunky|moist": "warn", "bark|chunky": "warn",
+    "moist|moist": "ok", "bark|bark": "ok",
+  };
+  const soilPair = (a, b) => SOIL_PAIR[[a, b].sort().join("|")] || "conflict";
+
+  const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a));
+  const minBy = (arr, f) => arr.reduce((a, b) => (f(b) < f(a) ? b : a));
+  const listNames = (ps) => {
+    const n = ps.map((p) => p.name);
+    return n.length <= 1 ? n.join("") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+  };
+  const lightRange = (lo, hi) => (lo === hi ? LIGHT[lo] : `${LIGHT[lo]} to ${LIGHT_PHRASE[hi]}`);
+
+  function pickSoil(plants) {
+    const soils = plants.map((p) => p.soil).filter((s) => s !== "none");
+    if (!soils.length) return null;
+    const counts = {};
+    soils.forEach((s) => (counts[s] = (counts[s] || 0) + 1));
+    const keys = Object.keys(counts);
+    if (keys.length === 1) return keys[0];
+    if (keys.includes("standard") && keys.every((k) => soilPair(k, "standard") === "ok")) return "standard";
+    return keys.sort((a, b) => counts[b] - counts[a] || (a === "standard" ? -1 : 1))[0];
+  }
+
+  function evaluate(plants, setup, opts = {}) {
+    const issues = [];
+    const good = [];
+    const n = plants.length;
+    const add = (level, text, tag) => issues.push({ level, text, tag });
+    const roles = { thriller: [], filler: [], spiller: [] };
+    plants.forEach((p) => roles[ROLE_OF[p.habit]].push(p));
+
+    if (n === 0) {
+      return { verdict: "empty", care: null, look: null, issues, good, roles, lookTips: [], conditions: null, setup, n };
+    }
+
+    // Light: every plant's tolerated range must overlap.
+    let light = null;
+    const lo = Math.max(...plants.map((p) => p.light[0]));
+    const hi = Math.min(...plants.map((p) => p.light[1]));
+    if (lo > hi) {
+      const A = maxBy(plants, (p) => p.light[0]);
+      const B = minBy(plants, (p) => p.light[1]);
+      add("conflict", `${A.name} needs ${LIGHT_PHRASE[A.light[0]]} or brighter, but ${B.name} can't take more than ${LIGHT_PHRASE[B.light[1]]}.`, "light");
+    } else {
+      light = [lo, hi];
+      if (n > 1) good.push(`All happy in ${lightRange(lo, hi).toLowerCase()}`);
+    }
+
+    // Humidity: ranges should overlap. Terrariums are checked per plant below.
+    let humidity = null;
+    const hlo = Math.max(...plants.map((p) => p.humidity[0]));
+    const hhi = Math.min(...plants.map((p) => p.humidity[1]));
+    if (setup === "terrarium") {
+      humidity = 3;
+    } else if (hlo > hhi) {
+      const A = maxBy(plants, (p) => p.humidity[0]);
+      const B = minBy(plants, (p) => p.humidity[1]);
+      const fix = setup === "spot" ? ` Put a pebble tray under ${A.name} only.` : " One of them will always be a little unhappy.";
+      add("warn", `${A.name} wants ${HUMID_PHRASE[A.humidity[0]]}, while ${B.name} prefers drier air.${fix}`, "humidity");
+    } else {
+      humidity = hlo;
+    }
+
+    // Water: separate pots can differ; a shared container cannot.
+    const wmin = Math.min(...plants.map((p) => p.water));
+    const wmax = Math.max(...plants.map((p) => p.water));
+    const dry = plants.find((p) => p.water === wmin);
+    const wet = plants.find((p) => p.water === wmax);
+    const spread = wmax - wmin;
+    if (n > 1) {
+      if (setup === "spot") {
+        if (spread >= 2) add("info", `Different watering days: ${wet.name} stays moist while ${dry.name} dries out between drinks. Water them separately.`, "water");
+        else good.push("Similar watering rhythm");
+      } else if (spread >= 3 || (wmin === 1 && spread >= 2)) {
+        // A plant that must dry out fully can't share soil with one that likes it damp.
+        add("conflict", `${dry.name} would rot in the damp soil ${wet.name} needs.`, "water");
+      } else if (spread === 2) {
+        add("warn", `${dry.name} likes to dry out more than ${wet.name} does. Water lightly and check the soil first.`, "water");
+      } else {
+        good.push("Same watering rhythm");
+      }
+    }
+
+    // Soil: shared containers need one mix that suits everyone.
+    const soil = setup === "spot" ? null : pickSoil(plants);
+    if (setup !== "spot") {
+      plants.filter((p) => p.soil === "none").forEach((p) =>
+        add("conflict", setup === "terrarium" ? `${p.name} needs airflow and no soil. Use an open glass bowl instead.` : `${p.name} doesn't grow in soil. Display it beside the planter instead.`, "soil")
+      );
+      if (n > 1) {
+        const seen = new Set();
+        let allOk = true;
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const a = plants[i], b = plants[j];
+            if (a.soil === "none" || b.soil === "none") continue;
+            const r = soilPair(a.soil, b.soil);
+            if (r === "ok") continue;
+            allOk = false;
+            const key = [a.soil, b.soil].sort().join("|");
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (r === "conflict") add("conflict", `${a.name} needs ${SOIL[a.soil].toLowerCase()}, ${b.name} needs ${SOIL[b.soil].toLowerCase()}. One mix can't do both.`, "soil");
+            else add("warn", `${a.name} and ${b.name} prefer different mixes. Blend ${SOIL[a.soil].toLowerCase()} and ${SOIL[b.soil].toLowerCase()} half and half.`, "soil");
+          }
+        }
+        if (allOk && soil && !plants.some((p) => p.soil === "none")) good.push(`One mix works for all: ${SOIL[soil].toLowerCase()}`);
+      }
+    }
+
+    // Growth and size inside a shared planter.
+    if (setup === "pot" && n > 1) {
+      const fast = plants.filter((p) => p.growth === "fast");
+      const slow = plants.filter((p) => p.growth === "slow");
+      if (fast.length && slow.length) add("warn", `${listNames(fast)} ${fast.length > 1 ? "grow" : "grows"} fast and will crowd ${listNames(slow)}. Trim every few weeks.`, "growth");
+      plants.filter((p) => p.size === "L").forEach((p) => add("warn", `${p.name} gets big and will outgrow a shared planter in a year or two.`, "size"));
+    }
+
+    // Closed terrarium: each plant must cope with trapped humidity, wet soil and limited space.
+    if (setup === "terrarium") {
+      for (const p of plants) {
+        if (p.soil === "none") continue;
+        if (p.soil === "bark") { add("conflict", `${p.name} needs air around its roots, which a sealed jar can't give.`, "soil"); continue; }
+        if (p.humidity[1] < 3) { add("conflict", `${p.name} rots in the trapped humidity of a closed jar.`, "humidity"); continue; }
+        if (p.light[0] >= 4) { add("conflict", `${p.name} needs direct sun, which overheats a closed jar.`, "light"); continue; }
+        if (p.size === "L") add("conflict", `${p.name} is far too big for a terrarium.`, "size");
+        else if (p.size === "M") {
+          if (p.growth === "slow") add("warn", `${p.name} fits while it's young but will need a bigger home later.`, "size");
+          else add("conflict", `${p.name} will outgrow the glass within months.`, "size");
+        } else if (p.growth === "fast") add("warn", `${p.name} grows fast in there. Plan to trim it monthly.`, "growth");
+        if (p.water <= 2 && !issues.some((i) => i.tag === "water")) add("warn", `${p.name} likes drier soil than a terrarium holds. Plant it on a raised mound.`, "water");
+      }
+    }
+
+    // Placement: if the combo is going into one of the user's spots, every plant must suit it.
+    // A sealed terrarium makes its own humidity, so only light counts there.
+    if (opts.spot) {
+      const sp = setup === "terrarium" ? { ...opts.spot, humidity: 3 } : opts.spot;
+      for (const p of plants) {
+        const f = fitSpot(p, sp);
+        if (f.level === 2) add("conflict", `${p.name} in ${opts.spot.name}: ${f.notes.join(" ")}`, "spot");
+        else if (f.level === 1) add("warn", `${p.name} in ${opts.spot.name}: ${f.notes.join(" ")}`, "spot");
+      }
+    }
+
+    // Pets: shown as an alert, kept out of the care score (it's about the household, not the plants).
+    const toxic = opts.pets ? plants.filter((p) => !p.petSafe) : [];
+    if (toxic.length) add("pet", `Toxic to cats and dogs: ${listNames(toxic)}. Keep ${toxic.length > 1 ? "them" : "it"} out of reach.`, "pets");
+
+    // Look: thriller, filler, spiller plus contrast in leaf size and color.
+    let look = null;
+    const lookTips = [];
+    if (n > 1) {
+      const r = Object.values(roles).filter((a) => a.length).length;
+      look = [0, 45, 72, 90][r];
+      if (new Set(plants.map((p) => p.leaf)).size > 1) look += 5;
+      if (new Set(plants.map((p) => p.color)).size > 1) look += 5;
+      if (setup === "spot" && new Set(plants.map((p) => p.size)).size > 1) look += 5;
+      look = Math.min(100, look);
+      if (!roles.thriller.length) lookTips.push("Add a thriller, an upright plant, for height.");
+      if (!roles.filler.length) lookTips.push("Add a filler, a bushy plant, to fill the middle.");
+      if (!roles.spiller.length) lookTips.push("Add a spiller, a trailing plant, to soften the edge.");
+      if (r === 3) good.push("Thriller, filler and spiller all covered");
+    }
+
+    const order = { conflict: 0, warn: 1, pet: 2, info: 3 };
+    issues.sort((a, b) => order[a.level] - order[b.level]);
+    const conflicts = issues.filter((i) => i.level === "conflict").length;
+    const warns = issues.filter((i) => i.level === "warn").length;
+    const care = Math.max(0, 100 - 35 * conflicts - 12 * warns);
+    const verdict = conflicts ? "no" : warns ? "okay" : "great";
+
+    const conditions = {
+      light,
+      water: setup === "spot" && spread >= 2 ? null : wmin,
+      humidity,
+      soil,
+    };
+    return { verdict, care, look, issues, good, roles, lookTips, conditions, setup, n };
+  }
+
+  function suggest(plants, setup, opts, catalog, k = 3) {
+    if (!plants.length) return [];
+    const ids = new Set(plants.map((p) => p.id));
+    const base = evaluate(plants, setup, opts);
+    if (base.verdict === "no") return [];
+    const missing = ["thriller", "filler", "spiller"].filter((r) => !base.roles[r].length);
+    const colors = new Set(plants.map((p) => p.color));
+    const out = [];
+    for (const c of catalog) {
+      if (ids.has(c.id)) continue;
+      const e = evaluate([...plants, c], setup, opts);
+      if (e.verdict === "no") continue;
+      const role = ROLE_OF[c.habit];
+      let score = e.care * 0.6 + (e.look || 0) * 0.4;
+      let reason;
+      if (missing.includes(role)) { score += 8; reason = `Adds ${ROLE_HINT[role]} as the ${role}`; }
+      else if (!colors.has(c.color)) reason = `Adds ${COLOR_WORD[c.color]} leaves for contrast`;
+      else reason = e.verdict === "great" ? "Keeps it a great match" : "Works with a little care";
+      score -= (c.difficulty - 1) * 1.5;
+      const owned = !!(opts && opts.owned && opts.owned.has(c.id));
+      if (owned) { score += 4; reason = `You have one. ${reason}`; }
+      out.push({ plant: c, eval: e, score, reason, owned });
+    }
+    out.sort((a, b) => b.score - a.score || a.plant.name.localeCompare(b.plant.name));
+    return out.slice(0, k);
+  }
+
+  function fitSpot(p, spot) {
+    const notes = [];
+    let level = 0;
+    const bump = (l) => (level = Math.max(level, l));
+    if (spot.light < p.light[0]) {
+      const d = p.light[0] - spot.light;
+      bump(d >= 2 ? 2 : 1);
+      notes.push(d >= 2 ? `Too dark here. It needs ${LIGHT_PHRASE[p.light[0]]}.` : "A little dark. Move it closer to the window.");
+    } else if (spot.light > p.light[1]) {
+      const d = spot.light - p.light[1];
+      bump(d >= 2 ? 2 : 1);
+      notes.push(d >= 2 ? `Too much sun. Keep it in ${LIGHT_PHRASE[p.light[1]]} at most.` : "A bit bright. Pull it back from the glass or add a sheer curtain.");
+    }
+    if (spot.humidity < p.humidity[0]) {
+      const d = p.humidity[0] - spot.humidity;
+      bump(d >= 2 ? 2 : 1);
+      notes.push(d >= 2 ? `The air is far too dry. It needs ${HUMID_PHRASE[p.humidity[0]]}.` : "The air is a bit dry. Group it with other plants or add a pebble tray.");
+    } else if (spot.humidity > p.humidity[1]) {
+      bump(1);
+      notes.push("More humid than it likes. Give it good airflow.");
+    }
+    return { level, status: ["happy", "meh", "move"][level], label: ["Happy here", "Could be better", "Move me"][level], notes };
+  }
+
+  function bestSpot(p, spots) {
+    if (!spots.length) return null;
+    return spots.map((s) => ({ spot: s, fit: fitSpot(p, s) })).sort((a, b) => a.fit.level - b.fit.level || a.fit.notes.length - b.fit.notes.length)[0];
+  }
+
+  return {
+    LIGHT, LIGHT_PHRASE, WATER, WATER_SHORT, HUMID, HUMID_PHRASE, SOIL, SIZE, DIFFICULTY,
+    ROLE_OF, ROLE_LABEL, SETUPS, soilPair, lightRange, evaluate, suggest, fitSpot, bestSpot,
+  };
+})();
+
+
+(function () {
+  const E = Engine;
+  const CAT = PLANTS;
+  const byId = Object.fromEntries(CAT.map((p) => [p.id, p]));
+  const KEY = "onlyferns.v1";
+  const TABS = ["garden", "lab", "plants"];
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let uidN = Math.floor(Math.random() * 1e6);
+  const newId = (p) => p + (++uidN).toString(36);
+
+  const DEFAULT_STATE = {
+    v: 1,
+    tab: "garden",
+    example: true,
+    pets: false,
+    spots: [
+      { id: "s1", name: "South window", light: 4, humidity: 1 },
+      { id: "s2", name: "East sill", light: 3, humidity: 1 },
+      { id: "s3", name: "Bookshelf", light: 2, humidity: 1 },
+      { id: "s4", name: "Bathroom shelf", light: 2, humidity: 3 },
+      { id: "s5", name: "Desk corner", light: 1, humidity: 1 },
+    ],
+    garden: [
+      { uid: "g1", plantId: "pothos", nick: "Gerald", spotId: "s3" },
+      { uid: "g2", plantId: "snake", nick: "", spotId: "s5" },
+      { uid: "g3", plantId: "monstera", nick: "Big Mon", spotId: "s2" },
+      { uid: "g4", plantId: "pearls", nick: "", spotId: "s1" },
+      { uid: "g5", plantId: "maidenhair", nick: "Fernanda", spotId: "s3" },
+      { uid: "g6", plantId: "orbifolia", nick: "", spotId: "s4" },
+      { uid: "g7", plantId: "echeveria", nick: "", spotId: "s1" },
+      { uid: "g8", plantId: "spider", nick: "", spotId: "s2" },
+      { uid: "g9", plantId: "pilea", nick: "Coin", spotId: "s5" },
+    ],
+    lab: { setup: "pot", plants: ["parlor", "peperomia", "turtles"], spotId: null, name: "" },
+    saved: [{ id: "c1", name: "Bathroom jar", setup: "terrarium", plants: ["fittonia", "babytears", "turtles"], spotId: "s4" }],
+    plantsQ: "",
+    filters: [],
+  };
+
+  let state;
+  let sheet = null; // transient: { type, ... }
+  let toast = null; // transient: { text, undo: snapshot JSON } or { text, action: { label, act } }
+  let toastTimer = null;
+
+  // ---------- Installable app (PWA build only) ----------
+  const PWA = !!window.__ONLYFERNS_PWA__;
+  let installEvt = null; // Chrome/Android install prompt, saved for our own button
+  let waitingWorker = null;
+  let updating = false;
+  const isStandalone = () => (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const SHARE_ICON = `<svg class="ico" width="14" height="16" viewBox="0 0 14 16" aria-label="Share"><path d="M7 1v9M3.8 4.2 7 1l3.2 3.2M4.5 7H2.5v7.5h9V7h-2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  function installCard() {
+    if (!PWA || isStandalone() || state.installDismissed) return "";
+    if (installEvt) {
+      return `<div class="banner install" role="note"><p><b>Install OnlyFerns.</b> It opens like an app from your home screen and works offline.</p>
+        <div class="banner-btns"><button class="btn small primary" data-act="install">Install app</button><button class="btn small ghost" data-act="install-later">Not now</button></div></div>`;
+    }
+    if (isIOS()) {
+      return `<div class="banner install" role="note"><p><b>Install OnlyFerns:</b> tap Share ${SHARE_ICON} in the browser bar, then <b>Add to Home Screen</b>. It opens like an app and works offline.</p>
+        <div class="banner-btns"><button class="btn small ghost" data-act="install-later">Got it</button></div></div>`;
+    }
+    return "";
+  }
+  function setupPWA() {
+    if (!PWA) return;
+    window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; render(); });
+    window.addEventListener("appinstalled", () => { installEvt = null; render(); });
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("./sw.js").then((reg) => {
+      const offer = (w) => {
+        waitingWorker = w;
+        clearTimeout(toastTimer);
+        toast = { text: "A new version of OnlyFerns is ready.", action: { label: "Update", act: "apply-update" } };
+        render();
+      };
+      if (reg.waiting && navigator.serviceWorker.controller) offer(reg.waiting);
+      reg.addEventListener("updatefound", () => {
+        const w = reg.installing;
+        if (w) w.addEventListener("statechange", () => { if (w.state === "installed" && navigator.serviceWorker.controller) offer(w); });
+      });
+    }).catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", () => { if (updating) location.reload(); });
+    // Ask the browser not to clear this app's saved garden when storage runs low.
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  }
+
+  function migrate(s) {
+    // v1.0 saves predate these fields.
+    if (s.example === undefined) s.example = s.garden.some((g) => g.uid === "g1");
+    if (s.lab.spotId === undefined) s.lab.spotId = null;
+    if (s.lab.name === undefined) s.lab.name = "";
+    if (s.lab.spotId && !s.spots.some((x) => x.id === s.lab.spotId)) s.lab.spotId = null;
+    return s;
+  }
+  function loadState(hot) {
+    if (hot && hot.v === 1) return migrate(hot);
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s && s.v === 1) return migrate(s);
+      }
+    } catch (e) {}
+    return clone(DEFAULT_STATE);
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  // ---------- Graphics ----------
+  const LEAF_FILL = {
+    green: ["#3d7a4c", null], variegated: ["#4b8a57", "#ece3a6"], dark: ["#23503a", null],
+    silver: ["#6e9a80", "#dbe7de"], pink: ["#3e714b", "#ea86a8"], bluegray: ["#7ea3a0", null], purple: ["#6a4a86", "#cfc6dc"],
+  };
+  function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let s = seed || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return (s % 10000) / 10000; }; }
+  const leafPath = (L, w) => `M0 0C${w.toFixed(1)} ${(-L * 0.3).toFixed(1)} ${w.toFixed(1)} ${(-L * 0.72).toFixed(1)} 0 ${(-L).toFixed(1)}C${(-w).toFixed(1)} ${(-L * 0.72).toFixed(1)} ${(-w).toFixed(1)} ${(-L * 0.3).toFixed(1)} 0 0Z`;
+  function leaf(x, y, ang, L, w, fill, vein) {
+    let s = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${ang.toFixed(1)})"><path d="${leafPath(L, w)}" fill="${fill}"/>`;
+    if (vein) s += `<path d="${leafPath(L * 0.78, Math.max(0.5, w * 0.34))}" fill="${vein}" transform="translate(0 ${(-L * 0.1).toFixed(1)})"/>`;
+    return s + "</g>";
+  }
+  function bez(a, b, c, d, t) {
+    const u = 1 - t;
+    return [0, 1].map((i) => u * u * u * a[i] + 3 * u * u * t * b[i] + 3 * u * t * t * c[i] + t * t * t * d[i]);
+  }
+  function glyph(p, cls = "glyph") {
+    const r = rng(hash(p.id));
+    const [fill, vein] = LEAF_FILL[p.color];
+    const W = { fine: 1.8, medium: 4.2, bold: 7 }[p.leaf];
+    const bx = 32, by = 44;
+    let back = "", front = "";
+    if (p.habit === "upright") {
+      const k = p.leaf === "fine" ? 7 : p.leaf === "medium" ? 5 : 4;
+      for (let i = 0; i < k; i++) {
+        const a = -26 + (52 * i) / (k - 1) + (r() - 0.5) * 8;
+        const L = (p.leaf === "bold" ? 30 : 34) * (0.8 + r() * 0.25);
+        back += leaf(bx + (r() - 0.5) * 4, by, a, L, W, fill, vein);
+      }
+    } else if (p.habit === "climbing") {
+      back += `<path d="M${bx} ${by}V6" stroke="#7a6a4c" stroke-width="2.2" stroke-linecap="round"/>`;
+      for (let i = 0; i < 4; i++) {
+        const side = i % 2 ? 1 : -1;
+        back += leaf(bx, by - 6 - i * 9, side * (55 + r() * 15), 16 + r() * 4, W, fill, vein);
+      }
+      back += leaf(bx, 9, 0, 11, W * 0.8, fill, vein);
+    } else if (p.habit === "clumping") {
+      const k = p.leaf === "fine" ? 11 : p.leaf === "medium" ? 8 : 6;
+      for (let i = 0; i < k; i++) {
+        const a = -72 + (144 * i) / (k - 1) + (r() - 0.5) * 10;
+        const L = (24 - Math.abs(a) / 9) * (0.85 + r() * 0.3);
+        back += leaf(bx + (r() - 0.5) * 6, by, a, L, W, fill, vein);
+      }
+    } else if (p.habit === "rosette") {
+      const k = p.leaf === "fine" ? 12 : 9;
+      for (let i = 0; i < k; i++) {
+        const a = -84 + (168 * i) / (k - 1);
+        const L = (p.leaf === "bold" ? 19 : 14) * (0.85 + r() * 0.25);
+        back += leaf(bx, by - 1, a, L, W * 1.1, fill, vein);
+      }
+      back += leaf(bx, by - 1, 0, 10, W, fill, vein);
+    } else {
+      for (let i = 0; i < 5; i++) back += leaf(bx + (r() - 0.5) * 8, by, -50 + 25 * i, 11 + r() * 4, W * 0.8, fill, vein);
+      for (const side of [-1, 1]) {
+        const a = [bx + side * 12, by], b = [bx + side * 25, by + 1], ex = bx + side * (20 + r() * 4), c = [ex + side * 5, by + 9], d = [ex, 63];
+        front += `<path d="M${a[0]} ${a[1]}C${b[0]} ${b[1]} ${c[0]} ${c[1]} ${d[0]} ${d[1]}" stroke="${fill}" stroke-width="1.6" fill="none"/>`;
+        for (let t = 0.1; t <= 1.01; t += 0.15) {
+          const [x, y] = bez(a, b, c, d, t);
+          front += p.leaf === "fine" ? `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.7" fill="${fill}"/>` : leaf(x, y, side * (70 + r() * 30), 9.5, W * 0.75, fill, vein);
+        }
+      }
+    }
+    const pot = `<path d="M17 45h30l-3 17H20z" fill="var(--pot)"/><rect x="15" y="42" width="34" height="5" rx="1.5" fill="var(--pot-rim)"/>`;
+    return `<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${back}${pot}${front}</svg>`;
+  }
+  // Nursery-tag light symbols: filled = low, half = medium, open = bright indirect, rays = direct sun.
+  function sun(level) {
+    const R = 4.6;
+    let s = "";
+    if (level === 1) s = `<circle cx="8" cy="8" r="${R}" fill="currentColor"/>`;
+    else if (level === 2) s = `<circle cx="8" cy="8" r="${R}" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 ${8 - R}A${R} ${R} 0 0 0 8 ${8 + R}Z" fill="currentColor"/>`;
+    else s = `<circle cx="8" cy="8" r="${R}" fill="none" stroke="currentColor" stroke-width="1.5"/>`;
+    if (level === 4) for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      s += `<line x1="${(8 + Math.cos(a) * 6.3).toFixed(2)}" y1="${(8 + Math.sin(a) * 6.3).toFixed(2)}" x2="${(8 + Math.cos(a) * 7.7).toFixed(2)}" y2="${(8 + Math.sin(a) * 7.7).toFixed(2)}" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>`;
+    }
+    return `<svg class="ico" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">${s}</svg>`;
+  }
+  const sunRange = (lo, hi) => { let s = ""; for (let i = lo; i <= hi; i++) s += sun(i); return `<span class="icos">${s}</span>`; };
+  function drops(level) {
+    let s = "";
+    for (let i = 0; i < 4; i++) s += `<path transform="translate(${i * 9} 0)" d="M4 1C4 1 7.2 5.2 7.2 7.4A3.2 3.2 0 0 1 0.8 7.4C0.8 5.2 4 1 4 1Z" ${i < level ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1" opacity=".4"'}/>`;
+    return `<svg class="ico" width="36" height="12" viewBox="0 0 36 11" aria-hidden="true">${s}</svg>`;
+  }
+  function mist(level) {
+    let s = "";
+    for (let i = 0; i < 3; i++) s += `<path d="M1 ${11 - i * 4}q2.5 -2.2 5 0t5 0t5 0" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" ${i < level ? "" : 'opacity=".28"'}/>`;
+    return `<svg class="ico" width="17" height="13" viewBox="0 0 17 13" aria-hidden="true">${s}</svg>`;
+  }
+  const CHECK = `<svg class="ico" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const X = `<svg class="ico" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+  const PLUS = `<svg class="ico" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v9M2.5 7h9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+  const VERDICT = {
+    great: { label: "Great match", short: "Great" },
+    okay: { label: "Works with some care", short: "Okay" },
+    no: { label: "Won't thrive together", short: "Clash" },
+  };
+  const pill = (v, text) => `<span class="pill v-${v}">${esc(text || VERDICT[v].short)}</span>`;
+  const FIT_V = { happy: "great", meh: "okay", move: "no" };
+  const displayName = (g) => (g.nick ? g.nick : byId[g.plantId].name);
+  const spotById = (id) => state.spots.find((s) => s.id === id);
+  const labSpot = () => (state.lab.spotId ? spotById(state.lab.spotId) || null : null);
+  const owned = () => new Set(state.garden.map((g) => g.plantId));
+  // Lab checks use the chosen placement; other screens judge plants on their own.
+  const opts = (spot) => ({ pets: state.pets, spot: spot || null, owned: owned() });
+  const SETUP_SHORT = { spot: "Shelf", pot: "Planter", terrarium: "Terrarium" };
+  const defaultComboName = () => {
+    const ps = state.lab.plants.map((id) => byId[id]).filter(Boolean);
+    if (!ps.length) return "";
+    return `${SETUP_SHORT[state.lab.setup]} with ${ps[0].name}${ps.length > 1 ? ` +${ps.length - 1}` : ""}`;
+  };
+  const petToggle = (id) => `<label class="toggle" for="${id}"><input type="checkbox" id="${id}" data-input="pets" ${state.pets ? "checked" : ""}><span class="track" aria-hidden="true"></span>I have a cat or dog</label>`;
+
+  // ---------- Views ----------
+  function viewGarden() {
+    const rows = state.garden.map((g) => ({ g, p: byId[g.plantId], spot: spotById(g.spotId) }));
+    const fits = rows.map((r) => (r.spot ? E.fitSpot(r.p, r.spot) : null));
+    const toMove = fits.filter((f) => f && f.status === "move").length;
+    const meh = fits.filter((f) => f && f.status === "meh").length;
+    let h = installCard();
+    h += state.example
+      ? `<div class="banner" role="note"><p><b>This is an example garden.</b> Look around, then start your own. Your spots stay so you can edit them.</p>
+        <div class="banner-btns"><button class="btn small primary" data-act="start-own">Start my own garden</button><button class="btn small ghost" data-act="hide-example">Keep the examples</button></div></div>`
+      : "";
+    h += `<div class="summary" role="group" aria-label="Garden summary">
+      <div class="stat"><b>${rows.length}</b><span>plants</span></div>
+      <div class="stat"><b>${state.spots.length}</b><span>spots</span></div>
+      <div class="stat ${toMove ? "s-no" : ""}"><b>${toMove}</b><span>need a move</span></div>
+      <div class="stat ${meh ? "s-okay" : ""}"><b>${meh}</b><span>could be better</span></div>
+    </div>
+    <div class="row-between">
+      ${petToggle("pets")}
+      <button class="btn primary" data-act="open-add-garden">${PLUS}Add plant</button>
+    </div>`;
+    if (!rows.length) h += `<p class="empty">No plants yet. Tap Add plant, pick one from the directory, then choose the spot where it lives.</p>`;
+    for (const s of state.spots) {
+      const here = rows.filter((r) => r.g.spotId === s.id);
+      h += `<section class="spot" aria-labelledby="spot-${s.id}">
+        <header class="spot-head">
+          <div><h2 id="spot-${s.id}">${esc(s.name)}</h2>
+          <p class="cond">${sun(s.light)}${E.LIGHT[s.light]}<span class="dot-sep" aria-hidden="true"></span>${mist(s.humidity)}${E.HUMID[s.humidity]}</p></div>
+          <button class="btn ghost small" data-act="edit-spot" data-id="${s.id}" aria-label="Edit ${esc(s.name)}">Edit</button>
+        </header>`;
+      if (!here.length) h += `<p class="empty">No plants here yet.</p>`;
+      else {
+        h += `<ul class="plist">`;
+        for (const r of here) {
+          const f = E.fitSpot(r.p, s);
+          let extra = "";
+          if (f.status !== "happy") {
+            const best = E.bestSpot(r.p, state.spots);
+            const move = best && best.spot.id !== s.id && best.fit.level < f.level
+              ? `<button class="btn small" data-act="move" data-uid="${r.g.uid}" data-spot="${best.spot.id}">Move to ${esc(best.spot.name)}</button>` : "";
+            extra = `<div class="fixline"><p>${esc(f.notes.join(" "))}</p>${move}</div>`;
+          }
+          h += `<li class="prow fit-${f.status}">
+            <button class="prow-main" data-act="open-plant" data-id="${r.p.id}" data-uid="${r.g.uid}">
+              ${glyph(r.p)}
+              <span class="pname"><b>${esc(displayName(r.g))}</b><small>${esc(r.g.nick ? r.p.name : r.p.latin)}</small></span>
+              ${pill(FIT_V[f.status], f.label)}
+            </button>${extra}</li>`;
+        }
+        h += `</ul>`;
+        const ids = [...new Set(here.map((r) => r.p.id))];
+        if (ids.length > 1) {
+          const ge = E.evaluate(ids.map((id) => byId[id]), "spot", opts(s));
+          h += `<div class="spot-foot"><span>Together here: ${pill(ge.verdict)}</span><button class="btn small ghost" data-act="test-spot" data-id="${s.id}">Open in Combo Lab</button></div>`;
+        }
+      }
+      h += `</section>`;
+    }
+    h += `<button class="btn wide ghost" data-act="new-spot">${PLUS}Add a spot</button>`;
+    return h;
+  }
+
+  const LV_LABEL = { conflict: "Clash", warn: "Watch", pet: "Pets", info: "Note" };
+  function verdictTag(e, plants, spot) {
+    const setup = E.SETUPS[e.setup];
+    if (e.verdict === "empty") {
+      return `<article class="tag v-empty"><span class="hole" aria-hidden="true"></span>
+        <p class="tag-kicker">${esc(setup.name)}</p><h2 class="tag-verdict">Pick a plant to start</h2>
+        <p class="tag-note">Add plants from your garden or the full directory. The verdict updates as you go.</p></article>`;
+    }
+    const single = e.n === 1;
+    const head = single && e.verdict === "great" ? "Good start" : VERDICT[e.verdict].label;
+    const c = e.conditions;
+    let care = "";
+    const place = spot ? `<p class="tag-place">In ${esc(spot.name)}: ${sun(spot.light)}${esc(E.LIGHT[spot.light])}${e.setup === "terrarium" ? "" : `, ${esc(E.HUMID[spot.humidity].toLowerCase())}`}</p>` : "";
+    if (c.light) care += `<div><dt>Light</dt><dd>${sunRange(c.light[0], c.light[1])}${esc(E.lightRange(c.light[0], c.light[1]))}</dd></div>`;
+    care += `<div><dt>Water</dt><dd>${c.water ? drops(c.water) + esc(E.WATER[c.water]) : "Water each pot on its own schedule"}</dd></div>`;
+    if (c.humidity) care += `<div><dt>Air</dt><dd>${mist(c.humidity)}${esc(E.HUMID[c.humidity])}</dd></div>`;
+    if (c.soil) care += `<div><dt>Soil</dt><dd>${esc(E.SOIL[c.soil])}</dd></div>`;
+    const issues = e.issues.map((i) => `<li class="lv-${i.level}"><span class="lv">${LV_LABEL[i.level]}</span>${esc(i.text)}</li>`).join("");
+    const good = e.good.map((g) => `<li>${CHECK}${esc(g)}</li>`).join("");
+    const meters = e.look === null
+      ? `<div class="meter"><span>Care match</span><b>${e.care}</b><i style="--v:${e.care}%"></i></div>`
+      : `<div class="meter"><span>Care match</span><b>${e.care}</b><i style="--v:${e.care}%"></i></div><div class="meter look"><span>Look</span><b>${e.look}</b><i style="--v:${e.look}%"></i></div>`;
+    return `<article class="tag v-${e.verdict}" aria-live="polite"><span class="hole" aria-hidden="true"></span>
+      <p class="tag-kicker">${esc(setup.name)} · ${e.n} plant${e.n > 1 ? "s" : ""}</p>
+      <h2 class="tag-verdict">${head}</h2>
+      ${place}
+      ${single && e.setup !== "terrarium" ? `<p class="tag-note">Add a second plant to test a combination.</p>` : ""}
+      <div class="meters">${meters}</div>
+      ${care ? `<h3 class="tag-sub">What they need together</h3><dl class="care">${care}</dl>` : ""}
+      ${issues ? `<ul class="issues">${issues}</ul>` : ""}
+      ${good ? `<ul class="good">${good}</ul>` : ""}
+    </article>`;
+  }
+
+  function viewLab() {
+    const plants = state.lab.plants.map((id) => byId[id]).filter(Boolean);
+    const spot = labSpot();
+    const o = opts(spot);
+    const e = E.evaluate(plants, state.lab.setup, o);
+    let h = `<div class="seg" role="radiogroup" aria-label="Setup">`;
+    for (const [k, s] of Object.entries(E.SETUPS)) h += `<button role="radio" aria-checked="${state.lab.setup === k}" class="${state.lab.setup === k ? "on" : ""}" data-act="setup" data-id="${k}">${esc(s.name)}</button>`;
+    h += `</div><p class="blurb">${esc(E.SETUPS[state.lab.setup].blurb)}</p>`;
+    h += `<div class="place"><span class="place-label" id="place-label">Where will it go?</span><div class="filters" role="radiogroup" aria-labelledby="place-label">
+      <button role="radio" class="fchip ${!spot ? "on" : ""}" aria-checked="${!spot}" data-act="lab-spot" data-id="">Anywhere</button>`;
+    for (const s of state.spots) h += `<button role="radio" class="fchip ${spot && spot.id === s.id ? "on" : ""}" aria-checked="${!!(spot && spot.id === s.id)}" data-act="lab-spot" data-id="${s.id}">${sun(s.light)} ${esc(s.name)}</button>`;
+    h += `</div></div>${petToggle("pets-lab")}`;
+    h += `<div class="chips">`;
+    for (const p of plants) h += `<span class="chip">${glyph(p, "glyph mini")}<span>${esc(p.name)}</span><button class="chip-x" data-act="lab-remove" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">${X}</button></span>`;
+    h += `<button class="chip add" data-act="open-add-lab">${PLUS}Add plant</button></div>`;
+    h += `<div class="tag-wrap">${verdictTag(e, plants, spot)}</div>`;
+
+    if (e.n > 1 || (e.n === 1 && e.setup !== "terrarium")) {
+      h += `<section class="block"><h3>Thriller, filler, spiller</h3><p class="hint">The container-design rule: one tall plant, one bushy plant, one that trails over the edge.</p><div class="roles">`;
+      for (const r of ["thriller", "filler", "spiller"]) {
+        const ps = e.roles[r];
+        h += `<div class="role ${ps.length ? "filled" : ""}"><span class="role-name">${E.ROLE_LABEL[r]}</span>${ps.length ? ps.map((p) => `<b>${esc(p.name)}</b>`).join("") : `<em>Empty</em>`}</div>`;
+      }
+      h += `</div></section>`;
+    }
+    if (e.n) {
+      const sugg = E.suggest(plants, state.lab.setup, o, CAT);
+      h += `<section class="block"><h3>Complete it with</h3>${spot ? `<p class="hint">Only plants that suit ${esc(spot.name)}.</p>` : ""}`;
+      if (e.verdict === "no") h += `<p class="hint">Fix the clashes first. Remove a plant marked in the tag above and suggestions will come back.</p>`;
+      else if (!sugg.length) h += `<p class="hint">Nothing in the directory fits this combo without a clash.</p>`;
+      else {
+        h += `<ul class="slist">`;
+        for (const s of sugg) h += `<li class="srow">${glyph(s.plant)}<span class="pname"><b>${esc(s.plant.name)}</b><small>${esc(s.reason)}</small></span>${pill(s.eval.verdict)}<button class="btn small" data-act="lab-add" data-id="${s.plant.id}" aria-label="Add ${esc(s.plant.name)}">${PLUS}Add</button></li>`;
+        h += `</ul>`;
+      }
+      h += `</section>`;
+    }
+    h += `<form class="save-form" data-form="save-combo">
+      <label class="field" for="combo-name">Name this combo<input id="combo-name" data-input="comboName" value="${esc(state.lab.name)}" placeholder="${esc(defaultComboName() || "Add 2 plants first")}" maxlength="40" autocomplete="off"></label>
+      <div class="row-between lab-actions"><button type="submit" class="btn primary" ${plants.length < 2 ? "disabled" : ""}>Save combo</button>
+      <button type="button" class="btn ghost" data-act="clear-lab" ${plants.length ? "" : "disabled"}>Clear</button></div></form>`;
+    if (state.saved.length) {
+      h += `<section class="block"><h3>Saved combos</h3><ul class="slist">`;
+      for (const c of state.saved) {
+        const ps = c.plants.map((id) => byId[id]).filter(Boolean);
+        const cs = c.spotId ? spotById(c.spotId) : null;
+        const ce = E.evaluate(ps, c.setup, opts(cs));
+        h += `<li class="srow saved"><span class="stack">${ps.slice(0, 3).map((p) => glyph(p, "glyph mini")).join("")}</span>
+          <span class="pname"><b>${esc(c.name)}</b><small>${esc(E.SETUPS[c.setup].name)}${cs ? " in " + esc(cs.name) : ""} · ${esc(ps.map((p) => p.name).join(", "))}</small></span>
+          ${ce.verdict !== "empty" ? pill(ce.verdict) : ""}
+          <span class="btns"><button class="btn small" data-act="load-combo" data-id="${c.id}">Open</button><button class="btn small ghost" data-act="del-combo" data-id="${c.id}" aria-label="Delete ${esc(c.name)}">${X}</button></span></li>`;
+      }
+      h += `</ul></section>`;
+    }
+    return h;
+  }
+
+  const FILTERS = [
+    ["petsafe", "Pet-safe", (p) => p.petSafe],
+    ["low", "Low light", (p) => p.light[0] === 1],
+    ["easy", "Easy", (p) => p.difficulty === 1],
+    ["terrarium", "Terrarium", (p) => E.evaluate([p], "terrarium").verdict !== "no"],
+    ["trailing", "Trailing", (p) => p.habit === "trailing"],
+    ["flowers", "Flowers", (p) => !!p.flowers],
+  ];
+  const matchQ = (p, q) => !q || (p.name + " " + p.latin).toLowerCase().includes(q.toLowerCase().trim());
+
+  function viewPlants() {
+    const fs = FILTERS.filter((f) => state.filters.includes(f[0]));
+    const list = CAT.filter((p) => matchQ(p, state.plantsQ) && fs.every((f) => f[2](p)));
+    let h = `<label class="search" for="plants-q"><span class="sr">Search plants</span><input id="plants-q" type="search" data-input="plantsQ" placeholder="Search 40 plants" value="${esc(state.plantsQ)}" autocomplete="off"></label>
+      <div class="filters" role="group" aria-label="Filters">`;
+    for (const [k, label] of FILTERS) h += `<button class="fchip ${state.filters.includes(k) ? "on" : ""}" aria-pressed="${state.filters.includes(k)}" data-act="filter" data-id="${k}">${label}</button>`;
+    h += `</div><p class="count">${list.length} of ${CAT.length} plants</p><ul class="grid">`;
+    for (const p of list) {
+      h += `<li><button class="card" data-act="open-plant" data-id="${p.id}">${glyph(p)}
+        <b>${esc(p.name)}</b><small>${esc(p.latin)}</small>
+        <span class="card-icons">${sunRange(p.light[0], p.light[1])}${drops(p.water)}</span>
+        <span class="card-tags">${p.petSafe ? `<span class="mini-tag safe">Pet-safe</span>` : ""}<span class="mini-tag">${E.DIFFICULTY[p.difficulty]}</span></span></button></li>`;
+    }
+    h += `</ul>`;
+    if (!list.length) h += `<p class="empty">No plants match. Try removing a filter.</p>`;
+    return h;
+  }
+
+  // ---------- Sheets ----------
+  function sheetPlant(s) {
+    const p = byId[s.id];
+    const g = s.uid ? state.garden.find((x) => x.uid === s.uid) : null;
+    const role = E.ROLE_OF[p.habit];
+    const pairs = E.suggest([p], "pot", opts(), CAT);
+    let h = `<div class="sheet-head">${glyph(p, "glyph big")}<div><h2 id="sheet-title">${esc(g && g.nick ? g.nick : p.name)}</h2><p class="latin">${esc(g && g.nick ? p.name + " · " + p.latin : p.latin)}</p></div></div>
+      <p class="tipline">${esc(p.tip)}</p>
+      <dl class="care sheet-care">
+        <div><dt>Light</dt><dd>${sunRange(p.light[0], p.light[1])}${esc(E.lightRange(p.light[0], p.light[1]))}</dd></div>
+        <div><dt>Water</dt><dd>${drops(p.water)}${esc(E.WATER[p.water])}</dd></div>
+        <div><dt>Air</dt><dd>${mist(p.humidity[0])}${esc(p.humidity[0] === p.humidity[1] ? E.HUMID[p.humidity[0]] : E.HUMID[p.humidity[0]] + " or more")}</dd></div>
+        <div><dt>Soil</dt><dd>${esc(E.SOIL[p.soil])}</dd></div>
+        <div><dt>Size</dt><dd>${esc(E.SIZE[p.size])}, ${p.growth} growth</dd></div>
+        <div><dt>Role</dt><dd>${E.ROLE_LABEL[role]} (${p.habit})</dd></div>
+        <div><dt>Pets</dt><dd>${p.petSafe ? "Safe for cats and dogs" : "Toxic to cats and dogs"}</dd></div>
+        <div><dt>Care level</dt><dd>${E.DIFFICULTY[p.difficulty]}</dd></div>
+      </dl>`;
+    if (g) {
+      h += `<h3 class="sheet-sub">Where it lives</h3><div class="spotpick">`;
+      for (const sp of state.spots) {
+        const f = E.fitSpot(p, sp);
+        h += `<button class="spotopt ${g.spotId === sp.id ? "on" : ""}" aria-pressed="${g.spotId === sp.id}" data-act="move" data-uid="${g.uid}" data-spot="${sp.id}" data-keep="1"><span>${esc(sp.name)}</span>${pill(FIT_V[f.status], f.label)}</button>`;
+      }
+      h += `</div><label class="field" for="nick">Nickname<input id="nick" data-input="nick" data-uid="${g.uid}" value="${esc(g.nick)}" placeholder="${esc(p.name)}" maxlength="24" autocomplete="off"></label>`;
+    }
+    if (pairs.length) {
+      h += `<h3 class="sheet-sub">Pairs well in a shared planter</h3><ul class="slist">`;
+      for (const s2 of pairs) h += `<li class="srow">${glyph(s2.plant)}<span class="pname"><b>${esc(s2.plant.name)}</b><small>${esc(s2.reason)}</small></span>${pill(s2.eval.verdict)}<button class="btn small" data-act="try-pair" data-id="${p.id}" data-with="${s2.plant.id}" aria-label="Try ${esc(p.name)} with ${esc(s2.plant.name)} in Combo Lab">Try</button></li>`;
+      h += `</ul>`;
+    }
+    h += `<div class="sheet-actions">
+      <button class="btn primary" data-act="try-lab" data-id="${p.id}">Try in Combo Lab</button>
+      ${g ? `<button class="btn ghost danger" data-act="remove-garden" data-uid="${g.uid}">Remove from garden</button>` : `<button class="btn" data-act="garden-pick" data-id="${p.id}">Add to my garden</button>`}
+    </div>`;
+    return h;
+  }
+
+  function sheetPicker(s) {
+    const isLab = s.mode === "lab";
+    if (!isLab && s.picked) {
+      const p = byId[s.picked];
+      let h = `<div class="sheet-head">${glyph(p, "glyph big")}<div><h2 id="sheet-title">Where will it live?</h2><p class="latin">${esc(p.name)}</p></div></div>
+        <label class="field" for="new-nick">Nickname (optional)<input id="new-nick" data-input="newNick" value="${esc(s.nick || "")}" placeholder="${esc(p.name)}" maxlength="24" autocomplete="off"></label><div class="spotpick">`;
+      for (const sp of state.spots) {
+        const f = E.fitSpot(p, sp);
+        h += `<button class="spotopt" data-act="garden-add" data-id="${p.id}" data-spot="${sp.id}"><span>${esc(sp.name)}<small>${esc(f.notes[0] || "Light and air both suit it.")}</small></span>${pill(FIT_V[f.status], f.label)}</button>`;
+      }
+      return h + `</div><button class="btn ghost" data-act="picker-back">Back to plants</button>`;
+    }
+    const source = isLab ? s.source || "garden" : "all";
+    let pool = CAT;
+    if (isLab && source === "garden") {
+      const ids = [...new Set(state.garden.map((g) => g.plantId))];
+      pool = ids.map((id) => byId[id]);
+    }
+    pool = pool.filter((p) => matchQ(p, s.q || ""));
+    let h = `<h2 id="sheet-title" class="sheet-title">${isLab ? "Add to the combo" : "Add a plant"}</h2>`;
+    if (isLab) h += `<div class="seg small" role="radiogroup" aria-label="Source"><button role="radio" aria-checked="${source === "garden"}" class="${source === "garden" ? "on" : ""}" data-act="picker-source" data-id="garden">My garden</button><button role="radio" aria-checked="${source === "all"}" class="${source === "all" ? "on" : ""}" data-act="picker-source" data-id="all">All plants</button></div>`;
+    h += `<label class="search" for="pick-q"><span class="sr">Search</span><input id="pick-q" type="search" data-input="pickQ" placeholder="Search by name" value="${esc(s.q || "")}" autocomplete="off"></label><ul class="slist pick">`;
+    const current = state.lab.plants.map((id) => byId[id]);
+    for (const p of pool) {
+      let right = "";
+      if (isLab) {
+        if (state.lab.plants.includes(p.id)) right = `<span class="pill">Added</span>`;
+        else right = pill(E.evaluate([...current, p], state.lab.setup, opts(labSpot())).verdict);
+      }
+      const nickNames = isLab && source === "garden" ? state.garden.filter((g) => g.plantId === p.id && g.nick).map((g) => g.nick) : [];
+      h += `<li><button class="srow pickrow" data-act="${isLab ? "lab-add" : "garden-pick"}" data-id="${p.id}" ${isLab && state.lab.plants.includes(p.id) ? "disabled" : ""}>${glyph(p)}<span class="pname"><b>${esc(p.name)}</b><small>${esc(nickNames.length ? "Yours: " + nickNames.join(", ") : p.latin)}</small></span>${right}</button></li>`;
+    }
+    h += `</ul>`;
+    if (!pool.length) h += `<p class="empty">No matches.</p>`;
+    if (isLab) h += `<p class="hint">The label on each plant is the verdict you'd get by adding it.</p>`;
+    return h;
+  }
+
+  const LIGHT_HELP = ["", "A dim room, or far from any window", "Near a north window, or a few feet back from east or west", "Close to an east or west window, or back from a south one", "Right at a south or west window"];
+  const HUMID_HELP = ["", "Most rooms, 30–40%", "Kitchens or plants grouped together, 40–60%", "A bathroom with a shower, or a humidifier, 60%+"];
+  function sheetSpot(s) {
+    const sp = s.id ? spotById(s.id) : null;
+    const d = s.draft;
+    const used = sp ? state.garden.filter((g) => g.spotId === sp.id).length : 0;
+    let h = `<h2 id="sheet-title" class="sheet-title">${sp ? "Edit spot" : "New spot"}</h2>
+      <label class="field" for="spot-name">Name<input id="spot-name" data-input="spotName" value="${esc(d.name)}" placeholder="Kitchen window" maxlength="28" autocomplete="off"></label>
+      <fieldset class="opts"><legend>How much light?</legend>`;
+    for (let i = 1; i <= 4; i++) h += `<button class="opt ${d.light === i ? "on" : ""}" aria-pressed="${d.light === i}" data-act="spot-light" data-id="${i}">${sun(i)}<span><b>${E.LIGHT[i]}</b><small>${LIGHT_HELP[i]}</small></span></button>`;
+    h += `</fieldset><fieldset class="opts"><legend>How humid?</legend>`;
+    for (let i = 1; i <= 3; i++) h += `<button class="opt ${d.humidity === i ? "on" : ""}" aria-pressed="${d.humidity === i}" data-act="spot-humid" data-id="${i}">${mist(i)}<span><b>${E.HUMID[i]}</b><small>${HUMID_HELP[i]}</small></span></button>`;
+    h += `</fieldset><p class="hint">Window directions assume the Northern Hemisphere.</p><div class="sheet-actions"><button class="btn primary" data-act="spot-save">Save spot</button>`;
+    if (sp) h += used ? `<p class="hint">Move its ${used} plant${used > 1 ? "s" : ""} before deleting this spot.</p>` : `<button class="btn ghost danger" data-act="spot-delete" data-id="${sp.id}">Delete spot</button>`;
+    return h + `</div>`;
+  }
+
+  // ---------- Render ----------
+  const TAB_META = {
+    garden: { label: "Garden", title: "My Garden" },
+    lab: { label: "Combo Lab", title: "Combo Lab" },
+    plants: { label: "Plants", title: "Plant Directory" },
+  };
+  const TAB_ICON = {
+    garden: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14h12l-1.6 7H7.6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 14V7M12 10c-3 0-5-2-5-5 3 0 5 2 5 5zM12 9c0-3 2-5 5-5 0 3-2 5-5 5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
+    lab: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M7.5 15h9" stroke="currentColor" stroke-width="1.7"/></svg>`,
+    plants: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="4" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="4" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>`,
+  };
+
+  let lastTab = null;
+  function render() {
+    const app = document.getElementById("app");
+    const active = document.activeElement;
+    const focusId = active && active.id ? active.id : null;
+    const caret = focusId && active.selectionStart != null ? [active.selectionStart, active.selectionEnd] : null;
+    const viewEl = document.getElementById("view");
+    const sheetBody = document.querySelector(".sheet-body");
+    const scroll = viewEl && lastTab === state.tab ? viewEl.scrollTop : 0;
+    const sheetScroll = sheetBody ? sheetBody.scrollTop : 0;
+    const t = state.tab;
+    const body = t === "garden" ? viewGarden() : t === "lab" ? viewLab() : viewPlants();
+    let nav = "";
+    for (const k of TABS) nav += `<a href="#${k}" class="tab ${t === k ? "on" : ""}" ${t === k ? 'aria-current="page"' : ""}>${TAB_ICON[k]}<span>${TAB_META[k].label}</span></a>`;
+    let sh = "";
+    if (sheet) {
+      const inner = sheet.type === "plant" ? sheetPlant(sheet) : sheet.type === "picker" ? sheetPicker(sheet) : sheetSpot(sheet);
+      sh = `<div class="scrim${sheet.fresh ? " enter" : ""}" data-act="close-sheet"></div><div class="sheet${sheet.fresh ? " enter" : ""}" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-grip"><button class="btn ghost small" data-act="close-sheet">Close</button></div><div class="sheet-body">${inner}</div></div>`;
+    }
+    app.innerHTML = `<header class="top"><p class="wordmark">Only<span>Ferns</span></p><h1>${TAB_META[t].title}</h1></header>
+      <main id="view" class="view view-${t}">${body}</main>
+      <nav class="tabs" aria-label="Sections">${nav}</nav>
+      ${toast ? `<div class="toast" role="status"><span>${esc(toast.text)}</span>${toast.undo ? `<button class="btn small" data-act="undo">Undo</button>` : ""}${toast.action ? `<button class="btn small" data-act="${toast.action.act}">${esc(toast.action.label)}</button>` : ""}</div>` : ""}${sh}`;
+    const v = document.getElementById("view");
+    v.scrollTop = scroll;
+    const sb = document.querySelector(".sheet-body");
+    if (sb && sheet && sheet.keepScroll) sb.scrollTop = sheetScroll;
+    if (focusId) {
+      const el = document.getElementById(focusId);
+      if (el) { el.focus(); if (caret && el.setSelectionRange) try { el.setSelectionRange(caret[0], caret[1]); } catch (e) {} }
+    } else if (sheet && sheet.fresh) {
+      const first = document.querySelector(".sheet input");
+      if (first && window.matchMedia("(pointer: fine)").matches) first.focus();
+      else { const c = document.querySelector(".sheet .sheet-grip button"); if (c) c.focus({ preventScroll: true }); }
+    }
+    if (sheet) { sheet.fresh = false; sheet.keepScroll = false; }
+    lastTab = t;
+  }
+  function commit() { save(); render(); }
+  // Snapshot before a destructive change so the toast can undo it.
+  function withUndo(text, change) {
+    const before = JSON.stringify(state);
+    change();
+    toast = { text, undo: before };
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast = null; render(); }, 7000);
+  }
+  const openSheet = (s) => { sheet = { ...s, fresh: true }; render(); };
+  const closeSheet = () => { sheet = null; render(); };
+
+  // ---------- Actions ----------
+  const act = {
+    "open-add-garden": () => openSheet({ type: "picker", mode: "garden", q: "" }),
+    "open-add-lab": () => openSheet({ type: "picker", mode: "lab", source: state.garden.length ? "garden" : "all", q: "" }),
+    "picker-source": (d) => { sheet.source = d.id; render(); },
+    "picker-back": () => { sheet.picked = null; render(); },
+    "garden-pick": (d) => { sheet = { type: "picker", mode: "garden", picked: d.id, q: "", nick: "", fresh: true }; render(); },
+    "garden-add": (d) => {
+      const nick = (sheet && sheet.nick ? sheet.nick : "").trim();
+      state.garden.push({ uid: newId("g"), plantId: d.id, nick, spotId: d.spot });
+      sheet = null;
+      state.tab = "garden";
+      history.replaceState(null, "", "#garden");
+      commit();
+    },
+    "open-plant": (d) => openSheet({ type: "plant", id: d.id, uid: d.uid || null }),
+    move: (d) => {
+      const g = state.garden.find((x) => x.uid === d.uid);
+      if (g) g.spotId = d.spot;
+      if (sheet) sheet.keepScroll = true;
+      commit();
+    },
+    "remove-garden": (d) => {
+      const g = state.garden.find((x) => x.uid === d.uid);
+      withUndo(`Removed ${g ? displayName(g) : "plant"}`, () => { state.garden = state.garden.filter((x) => x.uid !== d.uid); });
+      sheet = null;
+      commit();
+    },
+    undo: () => {
+      if (!toast || !toast.undo) return;
+      const tab = state.tab;
+      state = JSON.parse(toast.undo);
+      state.tab = tab;
+      toast = null;
+      commit();
+    },
+    "start-own": () => {
+      withUndo("Examples cleared. Add your first plant.", () => {
+        state.garden = [];
+        state.saved = [];
+        state.lab = { setup: "pot", plants: [], spotId: null, name: "" };
+        state.example = false;
+      });
+      commit();
+    },
+    "hide-example": () => { state.example = false; commit(); },
+    "test-spot": (d) => {
+      const ids = [...new Set(state.garden.filter((g) => g.spotId === d.id).map((g) => g.plantId))];
+      state.lab = { setup: "spot", plants: ids, spotId: d.id, name: "" };
+      go("lab");
+    },
+    "lab-spot": (d) => { state.lab.spotId = d.id || null; commit(); },
+    "try-pair": (d) => {
+      state.lab = { setup: "pot", plants: [d.id, d.with], spotId: null, name: "" };
+      sheet = null;
+      go("lab");
+    },
+    "try-lab": (d) => {
+      if (!state.lab.plants.includes(d.id)) state.lab.plants.push(d.id);
+      sheet = null;
+      go("lab");
+    },
+    setup: (d) => { state.lab.setup = d.id; commit(); },
+    "lab-add": (d) => {
+      if (!state.lab.plants.includes(d.id)) state.lab.plants.push(d.id);
+      if (sheet) sheet = null;
+      commit();
+    },
+    "lab-remove": (d) => { state.lab.plants = state.lab.plants.filter((id) => id !== d.id); commit(); },
+    "clear-lab": () => { state.lab.plants = []; commit(); },
+    "save-combo": () => {
+      if (state.lab.plants.length < 2) return;
+      const name = state.lab.name.trim() || defaultComboName();
+      state.saved.unshift({ id: newId("c"), name, setup: state.lab.setup, plants: [...state.lab.plants], spotId: state.lab.spotId });
+      state.lab.name = "";
+      toast = { text: `Saved "${name}"` };
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast = null; render(); }, 4000);
+      commit();
+    },
+    "load-combo": (d) => {
+      const c = state.saved.find((x) => x.id === d.id);
+      if (c) state.lab = { setup: c.setup, plants: [...c.plants], spotId: c.spotId && spotById(c.spotId) ? c.spotId : null, name: "" };
+      document.getElementById("view").scrollTop = 0;
+      commit();
+    },
+    "del-combo": (d) => {
+      const c = state.saved.find((x) => x.id === d.id);
+      withUndo(`Deleted "${c ? c.name : "combo"}"`, () => { state.saved = state.saved.filter((x) => x.id !== d.id); });
+      commit();
+    },
+    filter: (d) => {
+      state.filters = state.filters.includes(d.id) ? state.filters.filter((f) => f !== d.id) : [...state.filters, d.id];
+      commit();
+    },
+    "edit-spot": (d) => { const sp = spotById(d.id); openSheet({ type: "spot", id: sp.id, draft: { name: sp.name, light: sp.light, humidity: sp.humidity } }); },
+    "new-spot": () => openSheet({ type: "spot", id: null, draft: { name: "", light: 3, humidity: 1 } }),
+    "spot-light": (d) => { sheet.draft.light = +d.id; sheet.keepScroll = true; render(); },
+    "spot-humid": (d) => { sheet.draft.humidity = +d.id; sheet.keepScroll = true; render(); },
+    "spot-save": () => {
+      const dr = sheet.draft;
+      const name = dr.name.trim() || "New spot";
+      if (sheet.id) Object.assign(spotById(sheet.id), { name, light: dr.light, humidity: dr.humidity });
+      else state.spots.push({ id: newId("s"), name, light: dr.light, humidity: dr.humidity });
+      sheet = null;
+      commit();
+    },
+    "spot-delete": (d) => {
+      state.spots = state.spots.filter((s) => s.id !== d.id);
+      if (state.lab.spotId === d.id) state.lab.spotId = null;
+      sheet = null;
+      commit();
+    },
+    "close-sheet": () => closeSheet(),
+    install: () => {
+      if (!installEvt) return;
+      const evt = installEvt;
+      evt.prompt();
+      evt.userChoice.finally(() => { installEvt = null; render(); });
+    },
+    "install-later": () => { state.installDismissed = true; commit(); },
+    "apply-update": () => {
+      toast = null;
+      if (!waitingWorker) { location.reload(); return; }
+      updating = true;
+      waitingWorker.postMessage("SKIP_WAITING");
+    },
+  };
+
+  function go(tab) {
+    state.tab = tab;
+    if (location.hash !== "#" + tab) history.replaceState(null, "", "#" + tab);
+    commit();
+  }
+
+  document.addEventListener("click", (e) => {
+    const el = e.target.closest("[data-act]");
+    if (!el || el.disabled) return;
+    const fn = act[el.dataset.act];
+    if (fn) { e.preventDefault(); fn(el.dataset, el); }
+  });
+  document.addEventListener("input", (e) => {
+    const el = e.target;
+    const k = el.dataset && el.dataset.input;
+    if (!k) return;
+    if (k === "pets") { state.pets = el.checked; commit(); }
+    else if (k === "plantsQ") { state.plantsQ = el.value; commit(); }
+    else if (k === "pickQ") { sheet.q = el.value; render(); }
+    else if (k === "newNick") { sheet.nick = el.value; }
+    else if (k === "comboName") { state.lab.name = el.value; save(); }
+    else if (k === "spotName") { sheet.draft.name = el.value; }
+    else if (k === "nick") { const g = state.garden.find((x) => x.uid === el.dataset.uid); if (g) { g.nick = el.value.slice(0, 24); save(); } }
+  });
+  document.addEventListener("submit", (e) => {
+    const f = e.target.closest("form[data-form]");
+    if (!f) return;
+    e.preventDefault();
+    if (f.dataset.form === "save-combo") act["save-combo"]();
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.dataset && e.target.dataset.input === "nick") render();
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sheet) closeSheet(); });
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.slice(1);
+    if (TABS.includes(h) && h !== state.tab) { state.tab = h; sheet = null; commit(); }
+  });
+
+  function start(data) {
+    state = loadState(data);
+    const h = location.hash.slice(1);
+    if (TABS.includes(h)) state.tab = h;
+    if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => state);
+    render();
+    setupPWA();
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && hot.ready) hot.ready(start);
+  else start((hot && hot.data) || {});
+})();
+
+</script>
+</body>
+</html>
