@@ -1606,7 +1606,8 @@ const Sketch = (function () {
   }
 
   const FILTERS = [
-    ["petsafe", "Pet-safe", (p) => E.petSafeFor(p, state.petTypes)],
+    // Small pets are left out: rabbit groups advise keeping every houseplant away from them (see the note).
+    ["petsafe", "Pet-safe", (p) => E.petSafeFor(p, state.petTypes.filter((t) => t !== "small"))],
     ["low", "Low light", (p) => p.light[0] === 1],
     ["easy", "Easy", (p) => p.difficulty === 1],
     ["terrarium", "Terrarium", (p) => E.evaluate([p], "terrarium").verdict !== "no"],
@@ -1621,7 +1622,13 @@ const Sketch = (function () {
     let h = `<label class="search" for="plants-q"><span class="sr">Search plants</span><input id="plants-q" type="search" data-input="plantsQ" placeholder="Search 40 plants" value="${esc(state.plantsQ)}" autocomplete="off"></label>
       <div class="filters" role="group" aria-label="Filters">`;
     for (const [k, label] of FILTERS) h += `<button class="fchip ${state.filters.includes(k) ? "on" : ""}" aria-pressed="${state.filters.includes(k)}" data-act="filter" data-id="${k}">${label}</button>`;
-    h += `</div><p class="count">${list.length} of ${CAT.length} plants</p><ul class="grid">`;
+    h += `</div>`;
+    if (state.filters.includes("petsafe")) {
+      const t = state.petTypes.filter((k) => k !== "small");
+      const who = t.length ? t.map((k) => E.SPECIES_SHORT[k]).join(", ").replace(/, ([^,]*)$/, " and $1") : "cats and dogs";
+      h += `<p class="hint">Safe for ${who}${t.length ? "" : ". Pick your pets in My Garden to change this"}.${state.petTypes.includes("small") ? " Rabbit groups advise keeping every houseplant away from rabbits and other small pets." : ""}</p>`;
+    }
+    h += `<p class="count">${list.length} of ${CAT.length} plants</p><ul class="grid">`;
     for (const p of list) {
       h += `<li><button class="card" data-act="open-plant" data-id="${p.id}">${Sketch.draw(p, "card-sk")}
         <b>${esc(p.name)}</b><small class="latin">${esc(p.latin)}</small>
